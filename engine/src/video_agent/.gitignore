@@ -1,0 +1,30 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+.env
+.env.*
+!.env.example
+node_modules/
+projects/
+*.bak
+.DS_Store
+
+# Secrets — NEVER commit
+.env
+*.env
+config/.env
+
+# Remotion runtime-staged inputs/outputs (copied source clips + generated props)
+remotion-composer/public/talking-head/
+remotion-composer/public/demo-props/
+remotion-composer/out/
+
+# vendored into newsbreak-ad-engine: remotion runtime-staged inputs (regenerated, never commit)
+remotion-composer/public/transition-inputs/
+remotion-composer/public/pov-inputs/
+remotion-composer/public/effects-inputs/
+remotion-composer/public/cat-inputs/
+remotion-composer/public/ui-overlay-inputs/

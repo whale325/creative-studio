@@ -1,0 +1,18 @@
+{
+  "video_style": "auto",
+  "speaker_gender": "auto",
+  "voice_profiles": [
+    {
+      "name": "default_male_news_ad",
+      "gender": "male",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "notes": "Current authorized ElevenLabs voice used in origin.mp4 tests."
+    },
+    {
+      "name": "default_female_placeholder",
+      "gender": "female",
+      "voice_id": "REPLACE_WITH_AUTHORIZED_FEMALE_VOICE_ID",
+      "notes": "Fill this after a female voice is authorized in ElevenLabs."
+    }
+  ]
+}

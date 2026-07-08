@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>爆款克隆 · 复刻基线先行 · 可点击原型</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:-.01em;color:#1c1d22}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:62px 380px minmax(0,1fr) 300px;height:100vh;background:#f7f8fa;font-size:14px}
+@media(max-width:1240px){.app{grid-template-columns:62px 360px 1fr}.side{display:none}}
+.rail{background:#fff;border-right:1px solid #ebecef;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#5b8cff,#7c6df2);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.rail .it{width:46px;padding:8px 0;border-radius:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:#86888f}
+.rail .it.on{background:rgba(83,58,253,.08);color:#533afd}
+.rail .it .ic{font-size:18px}.rail .it .lb{font-size:10px}.rail .sp{flex:1}
+.octo{display:flex;flex-direction:column;align-items:center;gap:2px;color:#86888f}.octo .o{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#34d399,#10b981);color:#fff;display:flex;align-items:center;justify-content:center}.octo .b{font-size:8px}
+.console{background:#fff;border-right:1px solid #ebecef;display:flex;flex-direction:column;overflow:hidden}
+.chead{display:flex;gap:8px;padding:14px;border-bottom:1px solid #ebecef;flex-wrap:wrap}
+.seg{display:inline-flex;background:#f3f4f6;border-radius:9px;padding:3px;gap:2px}
+.seg button{border:none;background:transparent;font-size:12.5px;font-weight:600;color:#86888f;padding:6px 11px;border-radius:7px}
+.seg button.on{background:#fff;color:#533afd;box-shadow:0 1px 2px rgba(20,22,28,.06)}
+.cbody{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column}
+.lab{font-size:11px;font-weight:700;letter-spacing:.04em;color:#a7a9b0;text-transform:uppercase;margin:14px 0 8px}.lab:first-child{margin-top:0}
+.steps{display:flex;gap:4px;margin-bottom:4px}
+.stp{flex:1;cursor:pointer;text-align:center}
+.stp .dot{height:4px;border-radius:3px;background:#eceef1;margin-bottom:6px;transition:.3s}
+.stp.done .dot{background:#a5b4fc}.stp.cur .dot{background:#533afd}
+.stp.cur.pay .dot{background:#f59e0b}.stp.done.pay .dot{background:#fcd34d}
+.stp.lock{opacity:.45}
+.stp .n{font-size:10px;color:#a7a9b0;font-weight:600}.stp.cur .n,.stp.done .n{color:#43454d}
+.zone{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;margin:10px 0 4px}
+.zone.free{color:#16a34a;background:#f0fdf4;border:1px solid #bbf7d0}
+.zone.pay{color:#c2410c;background:#fff7ed;border:1px solid #fed7aa}
+.zone.pays{color:#92400e;background:#fffbeb;border:1px solid #fde68a}
+.ta,.inp,.sel{width:100%;border:1.5px solid #dcdee3;border-radius:11px;padding:11px;font:inherit;font-size:13.5px;background:#fff}
+.ta{resize:vertical;min-height:54px}.ta.var{border-color:#c7cdfa;background:#fafaff}
+.sel{padding:9px 11px;border-radius:9px}
+.gbtn{border:1px solid #dcdee3;background:#fff;color:#43454d;border-radius:10px;padding:9px 13px;font-size:12.5px;font-weight:600}
+.gbtn:hover{border-color:#cbd0d8}.gbtn.go{background:#533afd;color:#fff;border-color:#533afd}
+.gbtn.pay{background:#ea7317;color:#fff;border-color:#ea7317}.gbtn:disabled{opacity:.45;cursor:not-allowed}
+.mode{border:1.5px solid #ebecef;border-radius:10px;padding:10px;cursor:pointer}
+.mode .e{font-size:15px}.mode .n{font-size:12px;font-weight:600;margin-top:3px}.mode .d{font-size:10.5px;color:#86888f;margin-top:2px}
+.swrow{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:8px}.swrow .k{color:#43454d;font-weight:600;min-width:62px}
+.note{font-size:10.5px;color:#a7a9b0;margin-top:4px;line-height:1.5}
+.uhead{border:1.5px solid #c7cdfa;background:#fafaff;border-radius:12px;padding:11px 12px}
+.uhead .id{font-size:14px;font-weight:800;color:#533afd;display:flex;align-items:center;gap:7px}
+.uhead .id .pill{font-size:10px;font-weight:700;color:#fff;background:#7c6df2;border-radius:5px;padding:2px 7px}
+.uhead .meta{font-size:11px;color:#6b6f76;margin-top:5px;display:flex;gap:9px;flex-wrap:wrap}.uhead .meta .pay{color:#c2410c}
+.uhead .src{font-size:11px;color:#86888f;margin-top:6px;border-top:1px dashed #e3e1f5;padding-top:6px}
+.lockbox{font-size:11px;color:#6b6f76;background:#f5f6f8;border:1px solid #ebecef;border-radius:9px;padding:8px 10px;margin-top:10px;line-height:1.55}
+.lockbox .k{color:#86888f;font-weight:700;text-transform:uppercase;font-size:10px}
+.flbl{font-size:11.5px;font-weight:700;color:#533afd;margin:12px 0 5px}
+/* baseline pick list */
+.pick{display:flex;align-items:center;gap:9px;border:1.5px solid #ebecef;border-radius:10px;padding:9px 11px;margin-bottom:7px;cursor:pointer;font-size:12.5px}
+.pick.on{border-color:#533afd;background:rgba(83,58,253,.05)}
+.pick .cb{width:17px;height:17px;border-radius:5px;border:1.5px solid #cbd0d8;display:grid;place-items:center;font-size:11px;color:#fff}
+.pick.on .cb{background:#533afd;border-color:#533afd}
+.pick .pn{font-weight:700}.pick .pd{color:#a7a9b0;margin-left:auto;font-size:11px}
+/* canvas */
+.canvas{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.cvh{padding:13px 18px;border-bottom:1px solid #ebecef;display:flex;align-items:center;gap:12px}
+.cvh .t{font-size:13px;font-weight:700}.cvh .crumb{font-size:11px;color:#a7a9b0}.spacer{flex:1}
+.stage{flex:1;overflow:auto;padding:22px;min-height:0}
+.cvfoot{border-top:1px solid #ebecef;padding:11px 18px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.hint{font-size:11.5px;color:#a7a9b0}
+.blank{height:100%;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#a7a9b0;text-align:center}.blank .big{font-size:42px}
+/* gauge */
+.gwrap{position:relative}.gauge{display:flex;align-items:center;gap:9px;cursor:pointer}
+.gauge .gl{font-size:10px;color:#a7a9b0;font-weight:600;text-align:right;line-height:1.15}
+.gbar{width:96px;height:7px;border-radius:5px;background:#eceef1;overflow:hidden;position:relative}
+.gfill{position:absolute;inset:0 100% 0 0;background:linear-gradient(90deg,#f59e0b,#84cc16 60%,#16a34a);transition:right .7s cubic-bezier(.2,.8,.2,1)}
+.gnum{font-size:18px;font-weight:800;min-width:30px;color:#16a34a}.gnum.na{color:#cbd0d8}
+.gcost{font-size:11px;color:#c2410c;font-weight:700;border-left:1px solid #ebecef;padding-left:12px;text-align:right;line-height:1.3}
+/* timeline */
+.tlbox{max-width:880px}
+.tlruler{display:flex;align-items:flex-end;height:18px;margin:0 0 4px 60px;position:relative;color:#c2c4cb;font-size:9.5px}
+.tlruler .tk{position:absolute;border-left:1px solid #e7e8ec;height:7px;padding-left:3px;bottom:0}
+.tlrow{display:flex;align-items:stretch;gap:8px;margin-bottom:7px}
+.tllab{width:52px;flex:none;font-size:10.5px;font-weight:700;color:#a7a9b0;text-transform:uppercase;display:flex;align-items:center;justify-content:flex-end;text-align:right;line-height:1.1}
+.tltrack{flex:1;display:flex;gap:4px}
+.oblk{border-radius:9px;background:#eef0f3;border:1px solid #e4e6ea;display:flex;flex-direction:column;justify-content:center;padding:7px 9px;overflow:hidden;transition:.15s}
+.oblk.hl{background:#e7eafe;border-color:#c7cdfa}
+.oblk .ob{font-size:11px;font-weight:700;color:#6b6f76}.oblk .os{font-size:9.5px;color:#a7a9b0;margin-top:2px}
+.cblk{position:relative;border-radius:9px;background:linear-gradient(150deg,#6b7686,#3f495b);color:#fff;border:1.5px solid transparent;display:flex;flex-direction:column;justify-content:center;padding:8px 9px;overflow:hidden;cursor:pointer;transition:.15s}
+.cblk:hover{filter:brightness(1.07)}.cblk.on{outline:3px solid rgba(83,58,253,.28);border-color:#fff;box-shadow:0 4px 14px rgba(83,58,253,.25)}
+.cblk.base{outline:3px solid rgba(245,158,11,.5)}
+.cblk .cid{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+.cblk .cmeta{font-size:9.5px;opacity:.92;margin-top:3px;display:flex;gap:7px}
+.cblk .basetag{position:absolute;top:5px;right:6px;font-size:8px;font-weight:700;background:#f59e0b;color:#3a1d00;border-radius:4px;padding:1px 5px}
+.chrow{display:flex;gap:4px}
+.chseg{border-radius:7px;padding:5px 8px;font-size:10px;font-weight:700;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap}
+.chseg.lock{background:#eef9f0;border:1px solid #bbf7d0;color:#15803d}
+.chseg.drift{background:#fff7ed;border:1px solid #fed7aa;color:#c2410c}.chseg.spacer{background:transparent;border:none}
+.tlfoot{margin:14px 0 0 60px;font-size:11px;color:#a7a9b0;display:flex;gap:16px;flex-wrap:wrap}.tlfoot b{color:#43454d}
+.tlnote{margin:8px 0 0 60px;font-size:10.5px;color:#a7a9b0}
+/* identify cards (read-only step3) */
+.idcards{max-width:880px;margin:18px 0 0 60px}
+.idcards-h{font-size:11px;font-weight:700;color:#a7a9b0;text-transform:uppercase;margin-bottom:10px}
+.idrow{display:flex;gap:12px;flex-wrap:wrap}
+.idcard{flex:1;min-width:240px;border:1.5px solid #ebecef;border-radius:12px;padding:12px;background:#fff}
+.idcard.lead{border-color:#c7cdfa;box-shadow:0 0 0 3px rgba(83,58,253,.08)}.idcard.off{opacity:.45}
+.id-h{display:flex;align-items:center;gap:9px}
+.id-av{width:34px;height:34px;border-radius:9px;background:linear-gradient(150deg,#7c6df2,#5b8cff);display:grid;place-items:center;color:#fff;font-size:17px}
+.id-nm{font-size:13px;font-weight:700}.id-ap{font-size:10.5px;color:#a7a9b0;margin-top:2px}
+.id-badge{font-size:9px;font-weight:700;border-radius:5px;padding:1px 6px;margin-left:7px}
+.id-badge.lead{background:#eef0ff;color:#533afd;border:1px solid #c7cdfa}
+.id-badge.sub{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa}.id-badge.gone{background:#f1f2f4;color:#a7a9b0;border:1px solid #e4e6ea}
+.id-foot{font-size:10.5px;color:#a7a9b0;margin-top:12px;line-height:1.5}
+/* face map (step5) */
+.mapcards{max-width:880px}.mapcards-h{font-size:11px;font-weight:700;color:#a7a9b0;text-transform:uppercase;margin-bottom:10px}
+.mapcards-row{display:flex;gap:12px;flex-wrap:wrap}
+.mapcard{flex:1;min-width:248px;border:1.5px solid #ebecef;border-radius:12px;padding:12px;background:#fff;transition:.15s}
+.mapcard.lead{border-color:#c7cdfa;box-shadow:0 0 0 3px rgba(83,58,253,.08)}.mapcard.off{opacity:.45}
+.mc-h{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.mc-av{width:34px;height:34px;border-radius:9px;background:linear-gradient(150deg,#7c6df2,#5b8cff);display:grid;place-items:center;color:#fff;font-size:17px}
+.mc-nm{font-size:13px;font-weight:700}.mc-ap{font-size:10.5px;color:#a7a9b0;margin-top:2px}
+.mc-row{display:flex;gap:8px;align-items:center}.mc-row .sel{flex:1}
+.lkbtn{border-radius:7px;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid;white-space:nowrap}
+.lkbtn.on{background:#eef9f0;border-color:#bbf7d0;color:#15803d}.lkbtn.off{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+/* gen grid + baseline verdict */
+.gengrid{display:flex;gap:11px;flex-wrap:wrap;max-width:680px}
+.gc{width:150px;border:1px solid #ebecef;border-radius:11px;overflow:hidden;background:#fff;animation:rise .4s both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.gc.low{border-color:#fcd34d}.gc.base{border-color:#f59e0b}
+.gc .pic{height:96px;background:linear-gradient(150deg,#64748b,#334155);display:grid;place-items:center;font-size:22px;color:#fff;position:relative}
+.gc .play{position:absolute;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;font-size:11px}
+.gc .b{padding:7px 9px;font-size:11px;display:flex;justify-content:space-between;align-items:center}
+.gc .b2{padding:0 9px 8px;font-size:10px;color:#a7a9b0}
+.fid{font-weight:800;color:#16a34a}.fid.lo{color:#d97706}
+.verdict{max-width:680px;margin-top:16px;border-radius:13px;padding:15px 17px;font-size:13px;line-height:1.6}
+.verdict.pass{background:#f0fdf4;border:1.5px solid #bbf7d0;color:#15803d}
+.verdict.fail{background:#fff7ed;border:1.5px solid #fed7aa;color:#c2410c}
+.verdict b{font-size:15px}
+.side{background:#fff;border-left:1px solid #ebecef;display:flex;flex-direction:column;overflow:hidden}
+.stabs{display:flex;gap:2px;padding:12px 12px 0}
+.stabs button{flex:1;font-size:12.5px;font-weight:600;color:#86888f;background:transparent;border:none;padding:9px;border-radius:8px 8px 0 0;border-bottom:2px solid transparent}
+.stabs button.on{color:#533afd;border-bottom-color:#533afd}
+.assets{flex:1;overflow:auto;padding:11px}.empty{text-align:center;color:#a7a9b0;font-size:12.5px;padding:24px 10px;line-height:1.6}
+.bcard{border:1.5px solid #c7cdfa;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 4px 16px rgba(83,58,253,.1)}
+.bhead{padding:11px 12px;border-bottom:1px solid #f1f2f4}.btitle{font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:7px}
+.btags{font-size:10.5px;color:#86888f;margin-top:5px;display:flex;gap:10px;flex-wrap:wrap}.btags b{color:#16a34a}
+.bgrid{display:flex;gap:5px;padding:11px 12px;flex-wrap:wrap}.bgrid i{width:40px;height:56px;border-radius:6px;background:linear-gradient(150deg,#64748b,#334155);display:grid;place-items:center;font-size:13px;color:#fff}
+.bact{padding:0 12px 12px;display:flex;flex-direction:column;gap:7px}.bact button{font-size:11.5px;font-weight:600;border-radius:8px;padding:8px;border:1px solid #dcdee3;background:#fff;color:#43454d}.bact button.pri{background:#533afd;color:#fff;border-color:#533afd}
+.basecard{border:1.5px solid #fde68a;border-radius:12px;background:#fffbeb;padding:11px 12px;margin-bottom:11px}
+.basecard .bt{font-size:12px;font-weight:700;color:#92400e;display:flex;align-items:center;gap:6px}
+.basecard .bd{font-size:11px;color:#a16207;margin-top:5px;line-height:1.5}
+/* 第5步富编辑器补回的样式 */
+.uhead .urow{display:flex;gap:7px;margin-top:8px}
+.weak{border:1px solid #dcdee3;background:#fff;color:#6b6f76;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:600}
+.del{border:1px solid #f3c2c2;background:#fff5f5;color:#c0392b;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:600}
+.fixrow{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.fixrow button{font-size:10.5px;font-weight:600;border-radius:7px;padding:5px 8px;border:1px solid #dcdee3;background:#fff;color:#43454d}
+.fixrow button.warn{border-color:#fcd34d;background:#fffbeb;color:#b45309}
+.cop{border:1px solid #e7e2ff;background:#f8f7ff;border-radius:11px;padding:11px;margin-top:12px}
+.cop .h{font-size:11.5px;font-weight:700;color:#533afd;margin-bottom:7px}
+.cop .q{font-size:12px;color:#43454d;margin-bottom:7px}.cop .q b{color:#b45309}
+.cop .pp{font-size:11px;color:#64748d;background:#fff;border:1px solid #ece9ff;border-radius:7px;padding:7px;margin-bottom:8px}
+.cop .acc{font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#6366f1,#533afd);border:none;border-radius:8px;padding:7px 12px}
+.ro{font-size:12px;color:#43454d;background:#f7f8fa;border:1px solid #ebecef;border-radius:9px;padding:9px 11px;line-height:1.55;margin-top:6px}
+.fullp{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:11px;line-height:1.65;color:#43454d;background:#f7f8fa;border:1px solid #e3e1f5;border-radius:9px;padding:10px 11px;margin-top:6px;max-height:240px;overflow:auto}
+.copybtn{font-size:10.5px;font-weight:600;border:1px solid #c7cdfa;background:#fff;color:#533afd;border-radius:7px;padding:4px 9px;cursor:pointer}.copybtn:hover{background:#f4f3ff}
+.cref{display:flex;gap:10px;margin-top:10px;border-top:1px dashed #ebecef;padding-top:9px}
+.cref-img{width:54px;height:54px;border-radius:9px;flex:none;background:linear-gradient(150deg,#7c6df2,#5b8cff);display:grid;place-items:center;font-size:26px;color:#fff}
+.cref-img.keep{background:#eceef1;color:#a7a9b0}
+.cref-b{flex:1;min-width:0}
+.cref-src{font-size:10.5px;color:#6b6f76}
+.cref-pl{font-size:10px;font-weight:700;color:#533afd;margin:6px 0 2px}
+.ro .rk{font-size:10px;font-weight:700;color:#a7a9b0;text-transform:uppercase}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);background:#1c1d22;color:#fff;font-size:12.5px;padding:10px 16px;border-radius:10px;opacity:0;transition:.28s;pointer-events:none;z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="rail">
+    <div class="logo">创</div>
+    <div class="it on"><div class="ic">✦</div><div class="lb">创作</div></div>
+    <div class="it" onclick="toast('历史 · 演示略')"><div class="ic">🕓</div><div class="lb">历史</div></div>
+    <div class="it" onclick="toast('资产在右栏')"><div class="ic">🗂</div><div class="lb">资产</div></div>
+    <div class="sp"></div>
+    <div class="octo"><div class="o">⏻</div><div class="b">Tao</div></div>
+  </div>
+
+  <div class="console">
+    <div class="chead"><div class="seg">
+      <button onclick="toast('切视频创作')">🎬 视频</button>
+      <button onclick="toast('切图片')">🖼 图片</button>
+      <button class="on">🧬 爆款克隆 <span style="font-size:9px;opacity:.7">内测</span></button>
+    </div></div>
+    <div class="cbody">
+      <div class="steps" id="steps"></div>
+      <div id="zone"></div>
+      <div id="cstep"></div>
+    </div>
+  </div>
+
+  <div class="canvas">
+    <div class="cvh">
+      <div><div class="t" id="cvt"></div><div class="crumb" id="cvc"></div></div>
+      <div class="spacer"></div>
+      <div class="gwrap"><div class="gauge">
+        <div class="gl" id="glab">骨架预估</div>
+        <div class="gbar"><div class="gfill" id="gfill"></div></div>
+        <div class="gnum na" id="gnum">—</div>
+        <div class="gcost" id="gcost">¥—</div>
+      </div></div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="cvfoot" id="cvfoot"></div>
+  </div>
+
+  <div class="side">
+    <div class="stabs"><button>🕓 历史</button><button class="on">🗂 资产</button></div>
+    <div class="assets" id="assets"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== data ===== */
+let units=[
+  {id:'A',beat:'HOOK',odur:3.6,dur:4.8,shots:'①悬念开场+②痛点抛出',lock:'MWS手持·微推近·硬切',scene:'手机信息流特写,拇指快滑,本地警情卡弹出',vo:'大多数本地人不知道,这免费app能提前20分钟收警报。',negative:'画面文字乱码/多余手指/脸部扭曲',chars:['女1']},
+  {id:'B',beat:'BRIDGE',odur:3.0,dur:3.0,shots:'③转折引入',lock:'手机插入镜·稳',scene:'女子把手机递给男子看,弹本地警报卡',vo:'我邻居上周就靠它躲过一场事故。',negative:'画面文字乱码/多余手指/脸部扭曲',chars:['女1','男2']},
+  {id:'C',beat:'PROOF',odur:5.0,dur:5.2,shots:'④证据展示',lock:'数据弹窗·MWS',scene:'数据弹窗:本地警报推送时间线,红点逐条点亮',vo:'它直接接入本地警情和天气源,比电视台还快。',negative:'画面文字乱码/低清',chars:['女1']},
+  {id:'D',beat:'CTA',odur:2.6,dur:2.6,shots:'⑤下载钩子',lock:'男声·免费无注册·定格',scene:'app图标+下载箭头,角标免费无需注册',vo:'免费,搜 NewsBreak。',negative:'画面文字乱码',chars:['女1']},
+];
+let chars=[
+  {id:'女1',label:'女1·主角',emoji:'🧑',rep:'保留原片脸',lock:true,desc:'25-30岁亚裔女性,黑色齐肩发,休闲家居服,自然光'},
+  {id:'男2',label:'男2·配角',emoji:'👤',rep:'保留原片脸',lock:false,desc:'30岁亚裔男性,短发,深色T恤'},
+];
+const ORIG=JSON.stringify({units,chars}); // 重走还原源(防 delUnit/补镜永久污染)
+const STEPS=['投喂','拆解','蓝图','复刻基线','替换变种'];
+const TITLES={1:['投喂一条爆款','第 1 步 / 5'],2:['四轨拆解中','第 2 步 / 5'],3:['蓝图 · 锁骨架 + 角色识别','第 3 步 / 5'],4:['复刻基线 · 拿标准答案','第 4 步 / 5'],5:['替换变种 · 出 NewsBreak 新片','第 5 步 / 5']};
+const SD=0.65, BASE_PRICE=u=>u?u.dur*SD:0; // 防悬空 id
+const baseCost=()=>[...baseSel].map(id=>units.find(u=>u.id===id)).filter(Boolean).reduce((s,u)=>s+BASE_PRICE(u),0); // baseSel 可能含已删 id,过滤
+let step=1, sel='A', baseSel=new Set(['A','C']), baseState='idle', basePassed=false, baseScore=0, gen='idle', freshAdded=false;
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2300);}
+function total(){return units.reduce((s,u)=>s+u.dur,0);}
+function skeletonEst(){return 84;} // 骨架预估(结构/节奏/运镜,$0)
+function go(s){ if(s===5&&!basePassed){toast('🔒 先过复刻基线:没有标准答案不能替换');return;} step=s; render(); }
+
+function render(){
+  document.getElementById('steps').innerHTML=[1,2,3,4,5].map(s=>{
+    const pay=s>=4?' pay':''; const lock=(s===5&&!basePassed)?' lock':'';
+    const cls=(s===step?'cur':'')+(s<step?' done':'');
+    return `<div class="stp ${cls}${pay}${lock}" onclick="go(${s})"><div class="dot"></div><div class="n">${STEPS[s-1]}</div></div>`;
+  }).join('');
+  document.getElementById('cvt').textContent=TITLES[step][0];
+  document.getElementById('cvc').textContent='爆款克隆 · '+TITLES[step][1];
+  // zone
+  const z=document.getElementById('zone');
+  if(step<=3) z.innerHTML='<span class="zone free">💚 $0 · 此步不花钱</span>';
+  else if(step===4) z.innerHTML='<span class="zone pays">⚠ 花小钱 · 只复刻 '+baseSel.size+' 个代表单元拿标准答案</span>';
+  else z.innerHTML='<span class="zone pay">⚠ 花钱区 · 替换出全片 NewsBreak 新版</span>';
+  drawGauge(); drawConsole(); drawStage(); drawFoot(); drawSide();
+}
+
+/* gauge: 步骤不同语义不同 */
+function drawGauge(){
+  const lab=document.getElementById('glab'),fill=document.getElementById('gfill'),num=document.getElementById('gnum'),cost=document.getElementById('gcost');
+  let v=null, label='骨架预估', c='¥—';
+  if(step<=2){label='—';}
+  else if(step===3){label='骨架预估';v=skeletonEst();c='$0 配置';}
+  else if(step===4){label='复刻度 vs 原片';if(baseState==='pass'||baseState==='fail'){v=baseScore;}c='基线 ¥'+baseCost().toFixed(1);}
+  else{label='骨架保持度';if(gen==='validated'||gen==='scaled'){v=88;}c='全片 ¥'+units.reduce((s,u)=>s+BASE_PRICE(u),0).toFixed(0);}
+  lab.innerHTML=label.replace(' vs ','<br>vs ');
+  if(v==null){fill.style.right='100%';num.textContent='—';num.classList.add('na');}
+  else{fill.style.right=(100-v)+'%';num.textContent=v;num.classList.remove('na');}
+  cost.innerHTML=c;
+}
+
+/* ===== console ===== */
+function drawConsole(){
+  const c=document.getElementById('cstep');
+  if(step===1){c.innerHTML=`<div class="lab">① 链接</div><input class="inp" placeholder="TikTok / 抖音 / IG / YouTube…"><button class="gbtn go" style="margin-top:8px;width:100%" onclick="go(2)">解析链接 →</button><div class="lab">② 或本地文件</div><div class="mode" style="text-align:center" onclick="go(2)"><div class="e">⬆️</div><div class="n">点选 / 拖入视频</div><div class="d">mp4 · mov · ≤70MB</div></div>`;return;}
+  if(step===2){c.innerHTML=`<div class="lab">四轨并行 · 全程 $0</div><div style="font-size:12px;color:#43454d;line-height:2">✓ 轨0 规格 1080×1920·14.2s<br>✓ 轨1 切镜9镜→合4单元<br>✓ 轨2 口播转写<br>✓ 轨3 视觉+角色聚类 女1/男2</div><div style="font-size:11.5px;color:#16a34a;margin-top:10px">✓ 蓝图就绪 · gen_plan + character_bible</div>`;return;}
+  if(step===3){drawSkeletonView();return;}
+  if(step===4){drawBaselineConsole();return;}
+  drawRepEditor();
+}
+function delUnit(id){const i=units.findIndex(u=>u.id===id);if(i<0||units.length<=1){toast('至少留一个单元');return;}units.splice(i,1);baseSel.delete(id);if(baseSel.size===0&&units[0])baseSel.add(units[0].id);if(sel===id)sel=units[0].id;basePassed=false;baseState='idle';toast('已删单元 · 时间轴/基线需重验');render();}
+
+// 第3步:只读骨架视图(看懂原片+锁骨架+识别角色,零编辑)
+// 组装整条复刻剧本/提示词(实际发给 Seedance):画面+运镜+角色(锁脸)+口播+规格+negative
+function fullPrompt(u){
+  const app=chars.filter(c=>u.chars.includes(c.id));
+  const L=[`【画面/动作】${u.scene||'(空)'}`];
+  if(u.lock)L.push(`【运镜/情绪】${u.lock}`);
+  if(app.length)app.forEach(c=>L.push(`【角色 ${c.id}】${c.rep} · ${c.lock?'锁脸(reference_image)':'不锁(纯T2V,会漂移)'}${c.desc?' — '+c.desc:''}`));
+  else L.push('【角色】无(纯场景镜)');
+  L.push(`【口播】${u.vo||'—'}`);
+  L.push(`【规格】~${u.dur.toFixed(1)}s · 9:16 竖屏`);
+  L.push(`【negative】${u.negative||'(无)'}`);
+  return L.join('\n');
+}
+// 第5步实时:改 scene/vo 即更新单元 + 刷新完整剧本预览
+function updU(id,k,v){const x=units.find(u=>u.id===id);x[k]=v;const fp=document.getElementById('fp5');if(fp)fp.textContent=fullPrompt(x);}
+function copyTxt(t){if(navigator.clipboard)navigator.clipboard.writeText(t);toast('已复制到剪贴板');}
+function allPrompt(){return units.map(u=>'══ 单元 '+u.id+' · '+u.beat+' · '+u.dur.toFixed(1)+'s ══\n'+fullPrompt(u)).join('\n\n');}
+function setDesc(id,v){chars.find(x=>x.id===id).desc=v;const fp=document.getElementById('fp5');if(fp)fp.textContent=fullPrompt(units.find(x=>x.id===sel));}
+function refSrc(c){return {'保留原片脸':'原片脸(不另生成)','AI 生成一张':'AI 按提示词生成','我的 avatar·Tao':'我的 avatar·Tao','资产库选脸':'资产库','上传真人':'上传真人照'}[c.rep]||c.rep;}
+// 人物参考图(画面)+ 生成提示词 —— 镜头有脚本,人物有"参考图+提示词",对称透明
+function charRef(c,editable){
+  const face=c.rep==='保留原片脸'?'🚫':(c.rep==='AI 生成一张'?'✨':c.emoji);
+  const body=editable
+    ? `<textarea class="ta var" rows="2" oninput="setDesc('${c.id}',this.value)" placeholder="人物生成提示词/外观描述">${c.desc||''}</textarea>`
+    : `<div class="ro" style="margin-top:3px">${c.desc||'(无)'}</div>`;
+  return `<div class="cref"><div class="cref-img ${c.rep==='保留原片脸'?'keep':''}">${face}</div>
+    <div class="cref-b"><div class="cref-src">📸 参考图来源:<b>${refSrc(c)}</b></div><div class="cref-pl">✎ 生成提示词(${editable?'实时':'只读'})</div>${body}</div></div>`;
+}
+
+function drawSkeletonView(){
+  const u=units.find(x=>x.id===sel);
+  document.getElementById('cstep').innerHTML=`
+   <div class="lab">看懂骨架 · 此步只读不改</div>
+   <div class="uhead"><div class="id">单元 ${u.id} <span class="pill">${u.beat}</span></div>
+     <div class="meta"><span>⏱ ${u.dur.toFixed(1)}s</span><span>含原镜 ${u.shots}</span></div>
+     <div class="src">合并为<b>一条连续镜头</b> · 锁骨架(运镜/节奏/beat)</div></div>
+   <div class="lockbox"><span class="k">🔒 复刻锁定</span><br>${u.lock}</div>
+   <div class="flbl" style="color:#a7a9b0">原片 · 视觉/场景（只读)</div><div class="ro">${u.scene}</div>
+   <div class="flbl" style="color:#a7a9b0">原片 · 口播文案（只读)</div><div class="ro">${u.vo}</div>
+   <div class="flbl" style="color:#533afd;display:flex;justify-content:space-between;align-items:center"><span>📋 完整复刻剧本/提示词 · 整条镜头(只读)</span><button class="copybtn" onclick="copyTxt(fullPrompt(units.find(x=>x.id==='${u.id}')))">复制</button></div><pre class="fullp">${fullPrompt(u)}</pre>
+   <div class="note" style="margin-top:14px;border-top:1px dashed #ebecef;padding-top:10px">📌 这步<b>只看懂 + 锁骨架 + 识别角色</b>,不改任何内容 → 第4步忠实复刻拿标准答案 → <b style="color:#533afd">第5步「替换变种」才换脸/换牌/改场景/改文案/删镜/补镜</b>。</div>`;
+}
+// 第5步:完整富编辑器 —— 把之前设计的各种替换全装回来(场景/文案/选脸/删-加长-弱化/AI补镜/品牌)
+function drawRepEditor(){
+  const u=units.find(x=>x.id===sel);
+  const vs=(u.vo.replace(/\s/g,'').length)/4.5, over=vs>u.dur;
+  document.getElementById('cstep').innerHTML=`
+   <div class="lab">全局 · 品牌CTA</div>
+   <div class="swrow"><span class="k">🏷 品牌</span><select class="sel" onchange="toast('品牌→'+this.value)"><option>NewsBreak</option><option>CrimeRadar</option><option>Drama</option></select></div>
+   <div class="note" style="margin-bottom:2px">🧑 演员脸按角色在下方角色卡选脸 · 骨架已验 ${baseScore} 分</div>
+   <div class="lab">编辑单元 · 替换内容（变种）</div>
+   <div class="uhead"><div class="id">单元 ${u.id} <span class="pill">${u.beat}</span></div>
+     <div class="meta"><span>⏱ ${u.dur.toFixed(1)}s</span><span>含原镜 ${u.shots}</span></div>
+     <div class="src">骨架锁定,以下是<b>你的替换内容</b></div>
+     <div class="urow"><button class="weak" onclick="toast('已弱化此单元复刻权重')">弱化</button><button class="del" onclick="delUnit('${u.id}')">🗑 删除此单元</button></div></div>
+   <div class="lockbox"><span class="k">🔒 复刻锁定·只读</span><br>${u.lock}<br><span style="color:#a7a9b0">运镜/节奏保持骨架,别改</span></div>
+   <div class="flbl">✎ 镜头脚本 · T2V Prompt（换成你的 app feed）</div><textarea class="ta var" rows="3" oninput="updU('${u.id}','scene',this.value)">${u.scene}</textarea>
+   <div class="flbl" style="color:#c2410c">✎ Negative · 规避词</div><textarea class="ta var" rows="1" oninput="updU('${u.id}','negative',this.value)">${u.negative||''}</textarea>
+   <div class="flbl">✎ 口播文案（换成你的文案）</div><textarea class="ta var" rows="2" oninput="updU('${u.id}','vo',this.value)">${u.vo}</textarea>
+   <div class="note" style="color:${over?'#c2410c':'#16a34a'}">${vs.toFixed(1)}s / ${u.dur.toFixed(1)}s ${over?'⚠ 会吞字':'✓'}</div>
+   ${over?`<div class="fixrow"><button onclick="toast('已缩文案到匹配时长')">缩文案至≈${u.dur.toFixed(1)}s</button><button class="warn" onclick="toast('加长单元 +¥·破复刻')">加长单元</button></div>`:''}
+   <div class="flbl" style="display:flex;justify-content:space-between;align-items:center"><span>📋 完整复刻剧本/提示词(实时)</span><span><button class="copybtn" onclick="copyTxt(document.getElementById('fp5').textContent)">复制本镜</button> <button class="copybtn" onclick="copyTxt(allPrompt())">复制全片</button></span></div><pre class="fullp" id="fp5">${fullPrompt(u)}</pre>
+   ${freshAdded?'':`<div class="cop"><div class="h">🤖 AI 补镜副驾</div><div class="q"><b>PROOF 段缺社会认同镜</b>,转化漏这环</div><div class="pp">建议插「已 230 万本地人在用」+五星 3s</div><button class="acc" onclick="addShot()">✨ 采纳·插入</button></div>`}`;
+}
+
+function drawBaselineConsole(){
+  const list=units.map(u=>{
+    const on=baseSel.has(u.id);
+    return `<div class="pick ${on?'on':''}" onclick="toggleBase('${u.id}')"><div class="cb">${on?'✓':''}</div><div class="pn">单元 ${u.id} · ${u.beat}</div><div class="pd">${u.dur.toFixed(1)}s · ¥${BASE_PRICE(u).toFixed(1)}</div></div>`;
+  }).join('');
+  const c=baseCost();
+  document.getElementById('cstep').innerHTML=`
+   <div class="lab">选代表单元做复刻基线</div>
+   <div class="note" style="margin:-4px 0 10px">只复刻几个关键 beat 验证管线能不能克隆这片 —— 拿到「标准答案」分数。默认 Hook + Proof。</div>
+   ${list}
+   <div style="font-size:12px;color:#92400e;font-weight:700;margin-top:8px">基线成本 ¥${c.toFixed(1)} · ${baseSel.size} 单元</div>
+   <div class="note" style="margin-top:12px;border-top:1px dashed #ebecef;padding-top:10px"><b>为什么先做这个?</b> 复刻基线 = 不换任何东西、忠实还原原片,分数 vs 原片就是<b style="color:#92400e">标准答案</b>。达标说明骨架能克隆,才值得花大钱做替换。</div>`;
+}
+
+function drawRepConsole(){
+  const sw=`<div class="lab">全局 · 品牌CTA</div><div class="swrow"><span class="k">🏷 品牌</span><select class="sel" onchange="toast('品牌→'+this.value)"><option>NewsBreak</option><option>CrimeRadar</option><option>Drama</option></select></div>`;
+  document.getElementById('cstep').innerHTML=sw+`
+   <div class="lab">替换变种 · 灌 NewsBreak 内容</div>
+   <div class="note" style="margin:-4px 0 10px">骨架已被基线验证(${baseScore}分)。现在换脸/换品牌/改场景 → 出 NewsBreak 新片。下方角色卡选脸。</div>
+   <div style="font-size:12px;color:#43454d;line-height:1.95">${units.map(u=>`单元${u.id}·${u.beat} ${u.dur.toFixed(1)}s`).join(' · ')}</div>
+   <div style="font-size:12px;color:#ea7317;font-weight:700;margin-top:9px">全片预计 ¥${units.reduce((s,u)=>s+BASE_PRICE(u),0).toFixed(0)} · ${units.length}单元</div>
+   <div class="note">铁律:DRY-RUN → 验 2 镜 → 满意才放量。骨架保持度盯住,别让替换把节奏改崩。</div>`;
+}
+function toggleBase(id){ if(baseSel.has(id))baseSel.delete(id); else baseSel.add(id); if(baseSel.size===0)baseSel.add(id); baseState='idle'; basePassed=false; render(); } /* 改代表单元=基线失效,必须重验,锁回第5步 */
+
+/* ===== stage ===== */
+function drawStage(){
+  const s=document.getElementById('stage');
+  if(step===1){s.innerHTML=`<div class="blank"><div class="big">🧬</div><div>左侧粘贴爆款链接或传文件<br>后端拉片 → 拆解</div></div>`;return;}
+  if(step===2){s.innerHTML=`<div class="blank"><div class="big">⟳</div><div>四轨拆解中 —— 左侧看进度</div></div>`;return;}
+  if(step===3){drawTimeline(true);return;}
+  if(step===4){drawBaselineStage();return;}
+  drawRepStage();
+}
+
+function timelineHTML(showId){
+  const T=total();let ruler='';for(let t=0;t<=Math.ceil(T);t+=3)ruler+=`<span class="tk" style="left:${t/T*100}%">${t}s</span>`;
+  const o=units.map(u=>`<div class="oblk ${u.id===sel?'hl':''}" style="flex:${u.dur} 0 0"><div class="ob">${u.beat}</div><div class="os">原片 ${u.odur.toFixed(1)}s</div></div>`).join('');
+  const c=units.map(u=>{const base=step===4&&baseSel.has(u.id);return `<div class="cblk ${u.id===sel?'on':''} ${base?'base':''}" style="flex:${u.dur} 0 0" onclick="sel='${u.id}';render()">${base?'<span class="basetag">基线</span>':''}<div class="cid">${u.fresh?'✨':''}单元 ${u.id}</div><div class="cmeta"><span>${u.dur.toFixed(1)}s</span></div></div>`;}).join('');
+  const ch=chars.map(c2=>`<div class="chrow">${units.map(u=>u.chars.includes(c2.id)?`<div class="chseg ${c2.lock?'lock':'drift'}" style="flex:${u.dur} 0 0">${c2.lock?'🔒':'⚠'} ${c2.id}</div>`:`<div class="chseg spacer" style="flex:${u.dur} 0 0"></div>`).join('')}</div>`).join('');
+  return `<div class="tlbox"><div class="tlruler">${ruler}</div>
+    <div class="tlrow"><div class="tllab">原片<br>参考</div><div class="tltrack">${o}</div></div>
+    <div class="tlrow"><div class="tllab">克隆<br>骨架</div><div class="tltrack">${c}</div></div>
+    <div class="tlrow"><div class="tllab">角色</div><div class="tltrack" style="flex-direction:column;gap:3px">${ch}</div></div>
+    <div class="tlfoot"><span>总时长 <b>${T.toFixed(1)}s</b></span><span>生成单元 <b>${units.length}</b></span><span>骨架预估 <b style="color:#16a34a">${skeletonEst()}</b></span></div>`;
+}
+
+function drawTimeline(){
+  const u=units.find(x=>x.id===sel);
+  const lead=u?[...u.chars].sort((a,b)=>units.filter(x=>x.chars.includes(b)).length-units.filter(x=>x.chars.includes(a)).length)[0]:null;
+  const idcards=`<div class="idcards"><div class="idcards-h">角色识别 · 拆解聚出 ${chars.length} 个角色（只读 · 替换在第5步）${u?` · 单元 ${u.id} 含 ${u.chars.length} 个角色,主角 ${lead}`:''}</div>
+    <div class="idrow">${chars.map(c=>{const here=u&&u.chars.includes(c.id);const isLead=here&&c.id===lead;const off=u&&!here;const ap=units.filter(x=>x.chars.includes(c.id)).map(x=>x.id).join(' ')||'—';
+      return `<div class="idcard ${isLead?'lead':''} ${off?'off':''}"><div class="id-h"><span class="id-av">${c.emoji}</span><div><div class="id-nm">${c.label}${u?(here?`<span class="id-badge ${isLead?'lead':'sub'}">${isLead?'本单元·主角 锁脸槽':'本单元·配角'}</span>`:`<span class="id-badge gone">单元${u.id}不出现</span>`):''}</div><div class="id-ap">出现 ${ap}</div></div></div>${charRef(c,false)}</div>`;
+    }).join('')}</div>
+    <div class="id-foot">这步只<b>识别+锁骨架</b>,不换脸不换牌。角色谁换成谁 → 第5步「替换变种」(复刻基线达标后)。</div></div>`;
+  document.getElementById('stage').innerHTML=timelineHTML()+'</div>'+idcards;
+}
+
+// 纯渲染:gate(baseScore/basePassed/baseState)在 runBaseline 里算好,这里只读不改
+function drawBaselineStage(){
+  const s=document.getElementById('stage');
+  if(baseState==='idle'){
+    s.innerHTML=timelineHTML()+`</div><div style="max-width:680px;margin:18px 0 0 60px"><div class="blank" style="min-height:120px;align-items:flex-start;text-align:left"><div><div style="font-size:14px;font-weight:700;color:#92400e">🎯 复刻基线 = 标准答案</div><div style="font-size:12px;color:#a16207;margin-top:6px;line-height:1.6;max-width:560px">忠实复刻左侧<b>黄框</b>的 ${baseSel.size} 个代表单元(不换任何东西),把生成片和原片比 → 得复刻度。达标说明这片能克隆。点下方按钮开跑。</div></div></div></div>`;
+    return;
+  }
+  if(baseState==='gen'){
+    s.innerHTML=timelineHTML()+`</div><div class="blank" style="min-height:120px;margin-left:60px;align-items:flex-start;text-align:left"><div><div class="big" style="font-size:30px">🎯</div><div>复刻基线生成中… 忠实还原,不换任何东西</div></div></div>`;
+    return;
+  }
+  const picked=units.filter(u=>baseSel.has(u.id));
+  const scores=picked.map((u,i)=>i===0?82:79);
+  const cards=picked.map((u,i)=>{const sc=scores[i];const lo=sc<78;return `<div class="gc base"><div class="pic">🎬<div class="play">▶</div></div><div class="b"><span>${u.id}·${u.beat} 复刻</span><span class="fid ${lo?'lo':''}">${sc}</span></div><div class="b2">vs 原片 · 忠实还原(未替换)</div></div>`;}).join('');
+  const verdict=basePassed
+   ? `<div class="verdict pass">✓ <b>复刻度 ${baseScore} · 达标</b>(标准答案就绪)<br>管线能克隆这片的结构/节奏/运镜 → 解锁第5步,可以花大钱做替换变种了。</div>`
+   : `<div class="verdict fail">✗ <b>复刻度 ${baseScore} · 未达标</b>(&lt;75)<br>这片骨架难复刻(镜头太碎/转场太怪)。建议:回蓝图调骨架 / 删难复刻单元 / 换条原片。<b>别在没达标的基线上做替换 —— 白烧钱。</b></div>`;
+  const scripts=picked.map(u=>`<div style="margin-bottom:10px"><div class="cref-pl">单元 ${u.id} · ${u.beat} · 复刻脚本(忠实还原原片,不替换)<button class="copybtn" style="margin-left:8px" onclick="copyTxt(fullPrompt(units.find(x=>x.id==='${u.id}')))">复制</button></div><pre class="fullp">${fullPrompt(u)}</pre></div>`).join('');
+  s.innerHTML=timelineHTML()+`</div><div style="margin:18px 0 0 60px"><div class="idcards-h">复刻基线结果 · ${baseSel.size} 个代表单元 vs 原片</div><div class="gengrid">${cards}</div>${verdict}<div class="idcards-h" style="margin-top:16px">📋 复刻基线脚本 · 这就是「标准答案」实际用的提示词(忠实还原)</div>${scripts}</div>`;
+}
+
+function drawRepStage(){
+  const s=document.getElementById('stage');
+  if(gen==='idle'){
+    // 时间轴(点单元→左侧编辑替换内容) + 角色选脸映射
+    const uu=units.find(x=>x.id===sel);
+    const apprCnt=cid=>units.filter(x=>x.chars.includes(cid)).length;
+    const lead=uu?[...uu.chars].sort((a,b)=>apprCnt(b)-apprCnt(a))[0]:null;
+    const map=`<div class="mapcards"><div class="mapcards-h">角色映射 · 选脸（骨架已验 ${baseScore}分)${uu?` · 单元 ${uu.id} 含 ${uu.chars.length} 个角色,主角 ${lead}`:''}</div>
+      <div class="mapcards-row">${chars.map(c=>{const here=uu&&uu.chars.includes(c.id);const isLead=here&&c.id===lead;const off=uu&&!here;const ap=units.filter(x=>x.chars.includes(c.id)).map(x=>x.id).join(' ')||'—';
+        return `<div class="mapcard ${isLead?'lead':''} ${off?'off':''}"><div class="mc-h"><span class="mc-av">${c.emoji}</span><div><div class="mc-nm">${c.label}${uu?(here?`<span class="id-badge ${isLead?'lead':'sub'}">${isLead?'本单元·主角 锁脸槽':'本单元·配角'}</span>`:`<span class="id-badge gone">单元${uu.id}不出现</span>`):''}</div><div class="mc-ap">出现 ${ap}</div></div></div>
+        <div class="mc-row"><select class="sel" onchange="setRep('${c.id}',this.value)">${['我的 avatar·Tao','AI 生成一张','资产库选脸','上传真人','保留原片脸'].map(o=>`<option ${c.rep===o?'selected':''}>${o}</option>`).join('')}</select>
+        <span class="lkbtn ${c.lock?'on':'off'}" onclick="c2lock('${c.id}')">${c.lock?'🔒 锁':'⚠ 不锁'}</span></div>${charRef(c,true)}</div>`;}).join('')}</div>
+      <div class="id-foot">替换源全局一致(同一张脸跨片);主角随单元变。<b>点上方时间轴单元 → 角色卡随之切「本单元视角」+ 左栏改场景/文案/删镜/补镜</b>。选完点 DRY-RUN。</div></div>`;
+    s.innerHTML=timelineHTML()+'</div>'+map;
+    return;
+  }
+  if(gen==='dry'){s.innerHTML=`<div class="blank"><div class="big">🔍</div><div>已预览每单元 merged_prompt + 参考拼装 · $0<br>满意点「验 2 镜」</div></div>`;return;}
+  const cards=(gen==='validated'?units.slice(0,2):units).map((u,i)=>{const lo=gen==='validated'&&i===1;const sc=lo?76:87+(i%3);return `<div class="gc ${lo?'low':''}"><div class="pic">🎬<div class="play">▶</div></div><div class="b"><span>${u.id}·${u.beat}</span><span class="fid ${lo?'lo':''}">骨架 ${sc}</span></div><div class="b2">NewsBreak · Tao 换脸</div></div>`;}).join('');
+  s.innerHTML=`<div class="gengrid">${cards}</div>${gen==='validated'?'<div class="hint" style="margin-top:10px">骨架保持度 ≥阈值 · 替换没改崩节奏 · 可放量</div>':''}`;
+}
+function c2lock(id){const c=chars.find(x=>x.id===id);c.lock=!c.lock;render();}
+function setRep(id,v){const c=chars.find(x=>x.id===id);c.rep=v;if(v==='保留原片脸')c.lock=false;toast(id+'→'+v);render();} /* 持久化选脸,重渲染不丢 */
+function addShot(){if(freshAdded)return;const idx=units.map(u=>u.beat).lastIndexOf('PROOF');units.splice(idx+1,0,{id:'C+',beat:'PROOF',odur:0,dur:3.0,shots:'(AI新增)',lock:'路人采访·五星',scene:'路人对镜:已 230 万本地人在用,数据弹窗+五星',vo:'我们小区基本人手一个。',chars:['女1'],fresh:true});freshAdded=true;toast('✨ 新单元已插入 PROOF 后 · 时间轴重算');render();}
+
+/* ===== foot ===== */
+function drawFoot(){
+  const f=document.getElementById('cvfoot');
+  if(step===1){f.innerHTML=`<span class="hint">▸ 新流程:复刻基线先行(标准答案)→ 达标才替换</span><div class="spacer"></div><button class="gbtn go" onclick="go(2)">下一步 →</button>`;return;}
+  if(step===2){f.innerHTML=`<button class="gbtn" onclick="go(1)">← 返回</button><div class="spacer"></div><button class="gbtn go" onclick="go(3)">看蓝图 →</button>`;return;}
+  if(step===3){f.innerHTML=`<button class="gbtn" onclick="go(2)">← 返回</button><button class="gbtn" onclick="toast('▶ 念蓝图')">▶ 念蓝图</button><div class="spacer"></div><span class="hint" style="color:#92400e">↓ 下一步花小钱拿标准答案</span><button class="gbtn pay" onclick="go(4)">确认骨架 → 复刻基线</button>`;return;}
+  if(step===4){
+    const acted=baseState==='pass'||baseState==='fail';
+    f.innerHTML=`<button class="gbtn" onclick="go(3)">← 返回</button>
+      <button class="gbtn pay" onclick="runBaseline()">🎯 生成复刻基线（¥${baseCost().toFixed(1)}）</button>
+      <div class="spacer"></div>
+      ${acted?(basePassed?`<span class="hint" style="color:#16a34a">✓ 标准答案 ${baseScore} 达标</span><button class="gbtn pay" onclick="go(5)">达标 → 替换变种 →</button>`:`<span class="hint" style="color:#c2410c">✗ ${baseScore} 未达标 · 先调骨架</span><button class="gbtn" onclick="go(3)">回蓝图调</button>`):`<span class="hint">先生成基线拿分数</span>`}`;
+    return;
+  }
+  f.innerHTML=`<button class="gbtn" onclick="go(4)">← 返回</button>
+    <button class="gbtn" onclick="gen='dry';render();toast('🔍 预览拼装 · $0')">🔍 DRY-RUN · $0</button>
+    <button class="gbtn" ${gen==='idle'||gen==='scaled'?'disabled':''} onclick="gen='validated';render();toast('验 2 镜 · 骨架保持度')">验 2 镜</button>
+    <button class="gbtn go" ${gen!=='validated'&&gen!=='scaled'?'disabled':''} onclick="gen='scaled';render();toast('✓ 放量 · 落 NewsBreak 资产包')">满意 → 放量</button>
+    <div class="spacer"></div><button class="gbtn" onclick="resetAll()">↺ 重走</button>`;
+}
+function runBaseline(){
+  baseState='gen'; render(); toast('🎯 复刻基线生成中…(忠实还原,不换)');
+  setTimeout(()=>{
+    const picked=units.filter(u=>baseSel.has(u.id));
+    const scores=picked.map((u,i)=>i===0?82:79);
+    baseScore=picked.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
+    basePassed=baseScore>=75; baseState=basePassed?'pass':'fail';
+    render();
+  },700);
+}
+
+/* ===== side ===== */
+function drawSide(){
+  const a=document.getElementById('assets');
+  let html='';
+  if(basePassed) html+=`<div class="basecard"><div class="bt">🎯 复刻基线 · 标准答案</div><div class="bd">复刻度 <b>${baseScore}</b> vs 原片 · ${baseSel.size} 单元已验<br>骨架可克隆 → 替换有了基准</div></div>`;
+  if(gen==='scaled'){
+    html+=`<div class="bcard"><div class="bhead"><div class="btitle">🧬 克隆 · NewsBreak 本地警报</div><div class="btags"><span>骨架保持 <b>88</b></span><span>¥${units.reduce((s,u)=>s+BASE_PRICE(u),0).toFixed(0)}</span><span>0:${String(Math.round(total())).padStart(2,'0')}</span><span>${units.length}单元</span></div></div>
+      <div class="bgrid">${units.map(()=>'<i>🎬</i>').join('')}</div>
+      <div class="bact"><button class="pri" onclick="toast('进后期剪辑·整包拼接')">→ 进后期剪辑</button><button onclick="toast('复跑 v2')">复跑 v2</button><button onclick="toast('下载全部')">下载全部</button></div></div>`;
+  }
+  if(!html) html='<div class="empty">复刻基线达标后<br>这里出现「标准答案」<br>替换出片后<br>出现「NewsBreak 克隆包」</div>';
+  a.innerHTML=html;
+}
+function resetAll(){const o=JSON.parse(ORIG);units=o.units;chars=o.chars;step=1;sel='A';baseSel=new Set(['A','C']);baseState='idle';basePassed=false;baseScore=0;gen='idle';freshAdded=false;render();}
+render();
+</script>
+</body>
+</html>

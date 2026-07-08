@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>爆款发现 · UI 交互原型 · create.vibix</title>
+<style>
+  :root{
+    --bg:#0f1115; --surface-1:#171a21; --surface-2:#1e222b; --surface-3:#262b36;
+    --ink:#e8eaf0; --ink-muted:#a9b0be; --ink-tertiary:#6b7280; --ink-subtle:#4b5563;
+    --hairline:#2a2f3a; --accent:#7c6cff; --accent-soft:rgba(124,108,255,.14);
+    --green:#3fbf7f; --green-soft:rgba(63,191,127,.14);
+    --amber:#e0a63f; --amber-soft:rgba(224,166,63,.14);
+    --red:#e0603f; --red-soft:rgba(224,96,63,.14);
+    --rose:#e0517a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;padding:24px;font-size:14px}
+  .wrap{max-width:1080px;margin:0 auto}
+
+  /* chrome */
+  .crumb{font-size:12px;color:var(--ink-tertiary);margin-bottom:14px}
+  .crumb b{color:var(--ink-muted);font-weight:500}
+  .steps{display:flex;gap:6px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+  .step{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-tertiary)}
+  .step .dot{width:20px;height:20px;border-radius:50%;background:var(--surface-2);border:1px solid var(--hairline);
+    display:grid;place-items:center;font-size:11px;color:var(--ink-tertiary)}
+  .step.active .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+  .step.active{color:var(--ink)}
+  .step .arrow{color:var(--ink-subtle);margin:0 2px}
+
+  .card{background:var(--surface-1);border:1px solid var(--hairline);border-radius:16px;overflow:hidden}
+  .card-head{padding:18px 22px;border-bottom:1px solid var(--hairline);display:flex;justify-content:space-between;align-items:center}
+  .card-head h1{font-size:16px;font-weight:600}
+  .card-head .sub{font-size:12px;color:var(--ink-tertiary)}
+  .card-body{padding:20px 22px}
+
+  /* input mode tabs */
+  .modes{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:12px;width:fit-content;margin-bottom:18px}
+  .mode{padding:7px 16px;border-radius:9px;font-size:13px;color:var(--ink-muted);cursor:pointer;border:none;background:none;transition:.15s;display:flex;align-items:center;gap:6px}
+  .mode:hover{color:var(--ink)}
+  .mode.on{background:var(--surface-1);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.3);font-weight:500}
+  .mode .badge{font-size:9px;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:20px;font-weight:600}
+
+  /* simple input panels */
+  .panel{display:none}
+  .panel.on{display:block;animation:fade .2s}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .txtinput{width:100%;background:var(--surface-2);border:1px solid var(--hairline);border-radius:10px;
+    padding:12px 14px;color:var(--ink);font-size:13px;outline:none}
+  .txtinput:focus{border-color:var(--accent)}
+  .hint{font-size:11px;color:var(--ink-tertiary);margin-top:8px}
+
+  /* discover toolbar */
+  .toolbar{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row .lbl{font-size:11px;color:var(--ink-tertiary);min-width:52px}
+  .seg{display:flex;gap:2px;background:var(--surface-2);padding:3px;border-radius:9px}
+  .seg button{padding:5px 12px;border-radius:7px;font-size:12px;color:var(--ink-muted);border:none;background:none;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:5px}
+  .seg button.on{background:var(--surface-1);color:var(--ink);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .seg button:hover:not(.on){color:var(--ink)}
+  .appsel{background:var(--surface-2);border:1px solid var(--hairline);border-radius:9px;padding:6px 12px;color:var(--ink);font-size:12px;cursor:pointer;outline:none}
+  .chip{padding:5px 12px;border-radius:20px;font-size:12px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink-muted);cursor:pointer;transition:.15s}
+  .chip:hover{border-color:var(--accent);color:var(--ink)}
+  .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:500}
+
+  /* pipiads search bar */
+  .searchbar{display:none;gap:10px;align-items:center;background:var(--surface-2);border:1px solid var(--hairline);border-radius:12px;padding:10px 12px;margin-bottom:14px;flex-wrap:wrap}
+  .searchbar.on{display:flex}
+  .searchbar input.q{flex:1;min-width:180px;background:none;border:none;color:var(--ink);font-size:13px;outline:none}
+  .searchbar select{background:var(--surface-3);border:1px solid var(--hairline);border-radius:8px;padding:5px 8px;color:var(--ink-muted);font-size:11px;outline:none}
+  .btn-search{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .btn-search:hover{filter:brightness(1.1)}
+  .credit{font-size:11px;color:var(--amber);display:flex;align-items:center;gap:4px;background:var(--amber-soft);padding:4px 9px;border-radius:20px}
+
+  /* grid */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .vc{background:var(--surface-2);border:1px solid var(--hairline);border-radius:14px;overflow:hidden;cursor:pointer;transition:.18s;position:relative}
+  .vc:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .vc.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .thumb{aspect-ratio:9/12;background:linear-gradient(135deg,#232833,#171a21);position:relative;display:grid;place-items:center;overflow:hidden}
+  .thumb .emoji{font-size:40px;opacity:.5;transition:.2s}
+  .vc:hover .thumb .emoji{opacity:.85;transform:scale(1.08)}
+  .thumb .play{position:absolute;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);display:grid;place-items:center;font-size:14px;opacity:0;transition:.2s}
+  .vc:hover .thumb .play{opacity:1}
+  .thumb .hot{position:absolute;top:8px;left:8px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:var(--green);color:#06210f;display:flex;align-items:center;gap:3px}
+  .thumb .plat{position:absolute;top:8px;right:8px;font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff}
+  .vinfo{padding:10px 11px}
+  .metrics{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+  .cpi{font-size:13px;font-weight:700;padding:2px 8px;border-radius:7px}
+  .cpi.g{background:var(--green-soft);color:var(--green)}
+  .cpi.y{background:var(--amber-soft);color:var(--amber)}
+  .cpi.r{background:var(--red-soft);color:var(--red)}
+  .spend{font-size:12px;color:var(--ink-muted)}
+  .topic{font-size:11px;color:var(--ink-tertiary);margin-bottom:9px}
+  .btn-clone{width:100%;background:var(--surface-3);border:1px solid var(--hairline);color:var(--ink);border-radius:8px;padding:7px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;display:flex;align-items:center;justify-content:center;gap:5px}
+  .vc:hover .btn-clone{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tag{font-size:10px;padding:2px 7px;border-radius:6px;background:var(--surface-3);color:var(--ink-muted);font-weight:500}
+  .tag.up{background:var(--accent-soft);color:var(--accent)}
+  .tag.pipi{background:var(--red-soft);color:var(--red)}
+  .saved{font-size:10px;color:var(--ink-subtle)}
+  .fav{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);display:grid;place-items:center;font-size:12px;opacity:0;transition:.2s;border:none;cursor:pointer;color:#fff}
+  .vc:hover .fav{opacity:1}
+  .fav:hover{background:var(--rose)}
+  .upcard{background:transparent;border:1.5px dashed var(--hairline);border-radius:14px;display:grid;place-items:center;cursor:pointer;transition:.18s;min-height:220px}
+  .upcard:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .upcard .ui{text-align:center;color:var(--ink-tertiary)}
+  .upcard:hover .ui{color:var(--accent)}
+  .upcard .plus{font-size:28px;margin-bottom:6px}
+
+  /* empty */
+  .empty{grid-column:1/-1;text-align:center;padding:48px 20px;color:var(--ink-tertiary)}
+  .empty .ei{font-size:32px;opacity:.4;margin-bottom:10px}
+  .empty .et{font-size:13px}
+  .empty .es{font-size:11px;color:var(--ink-subtle);margin-top:4px}
+
+  .note{margin-top:18px;padding:12px 14px;background:var(--accent-soft);border:1px solid rgba(124,108,255,.25);border-radius:10px;font-size:11px;color:var(--ink-muted);line-height:1.7}
+  .note b{color:var(--accent)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:10px;color:var(--ink-tertiary)}
+  .legend span{display:flex;align-items:center;gap:4px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+  /* toast */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--accent);color:#fff;
+    padding:12px 20px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:0 8px 30px rgba(124,108,255,.4);transition:.3s;opacity:0;z-index:99}
+  .toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb">创作 / <b>爆款拆解</b></div>
+  <div class="steps">
+    <div class="step active"><span class="dot">1</span>投喂</div><span class="arrow">→</span>
+    <div class="step"><span class="dot">2</span>拆解</div><span class="arrow">→</span>
+    <div class="step"><span class="dot">3</span>蓝图</div><span class="arrow">→</span>
+    <div class="step"><span class="dot">4</span>复刻基线</div><span class="arrow">→</span>
+    <div class="step"><span class="dot">5</span>替换变种</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div><h1>投喂一条爆款</h1></div>
+      <div class="sub">第 1 步 / 5</div>
+    </div>
+    <div class="card-body">
+      <!-- input mode tabs -->
+      <div class="modes">
+        <button class="mode" onclick="setMode('link')">🔗 贴链接</button>
+        <button class="mode" onclick="setMode('path')">📁 传路径</button>
+        <button class="mode on" onclick="setMode('discover')">✨ 从发现选 <span class="badge">NEW</span></button>
+      </div>
+
+      <!-- link -->
+      <div class="panel" id="p-link">
+        <input class="txtinput" placeholder="粘贴 TikTok / X / YouTube 爆款链接…">
+        <div class="hint">系统会真下载转存后进入拆解。</div>
+      </div>
+      <!-- path -->
+      <div class="panel" id="p-path">
+        <input class="txtinput" placeholder="服务器本地视频路径 /data/…/xxx.mp4">
+        <div class="hint">已在服务器上的素材直接喂。</div>
+      </div>
+
+      <!-- discover -->
+      <div class="panel on" id="p-discover">
+        <div class="toolbar">
+          <div class="row">
+            <span class="lbl">目标 app</span>
+            <select class="appsel" id="appsel" onchange="render()">
+              <option>NewsBreak</option><option>local-all</option><option>drama</option>
+              <option>crimeradar</option><option>bible</option><option>newsletter</option>
+            </select>
+            <span class="lbl" style="margin-left:8px">源</span>
+            <div class="seg" id="srcseg">
+              <button class="on" data-src="winners" onclick="setSrc('winners')">🏆 自家赢家</button>
+              <button data-src="mylib" onclick="setSrc('mylib')">💾 自家爆款库</button>
+              <button data-src="pipiads" onclick="setSrc('pipiads')">🔥 趋势·PipiAds</button>
+              <button data-src="curated" onclick="setSrc('curated')">⭐ 精选</button>
+            </div>
+          </div>
+          <div class="row" id="internal-controls">
+            <span class="lbl">排序</span>
+            <div class="seg">
+              <button class="on" data-sort="cpi" onclick="setSort('cpi')">🍬 甜点 CPI↑</button>
+              <button data-sort="spend" onclick="setSort('spend')">📈 跑量 spend↓</button>
+            </div>
+            <span class="lbl" style="margin-left:8px">题材</span>
+            <span class="chip on" data-topic="全部" onclick="setTopic('全部')">全部</span>
+            <span class="chip" data-topic="罪犯地图" onclick="setTopic('罪犯地图')">罪犯地图</span>
+            <span class="chip" data-topic="天气雷达" onclick="setTopic('天气雷达')">天气雷达</span>
+            <span class="chip" data-topic="八卦故事" onclick="setTopic('八卦故事')">八卦故事</span>
+            <span class="chip" data-topic="真人代言" onclick="setTopic('真人代言')">真人代言</span>
+          </div>
+        </div>
+
+        <!-- pipiads search -->
+        <div class="searchbar" id="searchbar">
+          <span>🔍</span>
+          <input class="q" id="pquery" placeholder="输主题/卖点关键词:老年福利、天气预警、本地治安…">
+          <select><option>全部地区</option><option>美国</option><option>英国</option></select>
+          <select><option>TikTok</option><option>Facebook</option></select>
+          <select><option>spend 不限</option><option>&gt;$10k</option><option>&gt;$50k</option></select>
+          <span class="credit">⚡ 预估 12 credit</span>
+          <button class="btn-search" onclick="pipiSearch()">搜索</button>
+        </div>
+
+        <div class="grid" id="grid"></div>
+
+        <div class="legend">
+          <span><i class="sw" style="background:var(--green)"></i>CPI 优秀(&lt;5)</span>
+          <span><i class="sw" style="background:var(--amber)"></i>CPI 中等(5–6)</span>
+          <span><i class="sw" style="background:var(--red)"></i>CPI 偏高(&gt;6)</span>
+          <span>🍬 甜点 = 低 CPI + 高 spend</span>
+        </div>
+      </div>
+
+      <div class="note">
+        <b>交互说明</b> · 选中卡片点「拆这条」= 等价于填入视频路径,无缝进第 2 步拆解(现有 5 步零改动)。<br>
+        · <b>自家赢家</b> = 机器按 CPI/spend 从投放里自动捞的赢家(被动排行)<br>
+        · <b>自家爆款库</b> = 你人肉攒的收藏(上传 / 投放过 / 拷贝 / 从 PipiAds ⭐收藏),突出来源标签而非必有 CPI;首格「＋上传·收藏进库」<br>
+        · <b>趋势·PipiAds</b> = 关键词主动搜 TikTok/FB、耗 credit,结果卡带 ☆ 可一键收藏进「自家爆款库」→ 形成 <b>发现→收藏→自家库→拆</b> 闭环<br>
+        所有源结果落 <b>kv_studio_discover</b> 池缓存去重 · hover 预览 · CPI 色码 · 甜点自动标 · 诚实空态不塞 mock。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- mock data(第四批真实爆款 metrics)----
+const WINNERS = [
+  {id:1,emoji:'🌽',cpi:4.20,spend:12340,plat:'google',topic:'罪犯地图',hot:1},
+  {id:2,emoji:'🚨',cpi:4.38,spend:57607,plat:'google',topic:'警讯雷达',hot:1},
+  {id:3,emoji:'🎤',cpi:4.75,spend:89792,plat:'google',topic:'真人代言',hot:1},
+  {id:4,emoji:'🌧️',cpi:4.54,spend:5463,plat:'google',topic:'天气雷达',hot:0},
+  {id:5,emoji:'🗺️',cpi:6.61,spend:202979,plat:'meta',topic:'罪犯地图',hot:0},
+  {id:6,emoji:'💬',cpi:5.82,spend:100727,plat:'meta',topic:'八卦故事',hot:0},
+  {id:7,emoji:'👂',cpi:5.98,spend:67643,plat:'meta',topic:'八卦故事',hot:0},
+  {id:8,emoji:'🌡️',cpi:6.25,spend:65275,plat:'meta',topic:'天气雷达',hot:0},
+];
+const PIPI = [
+  {id:11,emoji:'💊',cpi:null,spend:'1.2M views',plat:'tiktok',topic:'健康福利',hot:1},
+  {id:12,emoji:'🏠',cpi:null,spend:'880k views',plat:'tiktok',topic:'本地治安',hot:0},
+  {id:13,emoji:'⛈️',cpi:null,spend:'640k views',plat:'tiktok',topic:'天气预警',hot:0},
+];
+// 自家爆款库:人肉攒的收藏(上传/投放过/PipiAds收藏/拷贝),信号=来源标签而非必有CPI
+const MYLIB = [
+  {id:21,emoji:'🎬',cpi:null, tag:'自己上传',src:'up',  topic:'罪犯地图',saved:'3 天前'},
+  {id:22,emoji:'💰',cpi:4.90, tag:'投放过',  src:'',    topic:'本地福利',saved:'1 周前'},
+  {id:23,emoji:'🔥',cpi:null, tag:'PipiAds收藏',src:'pipi',topic:'健康福利',saved:'1 周前'},
+  {id:24,emoji:'👮',cpi:null, tag:'拷贝同事',src:'',   topic:'本地治安',saved:'2 周前'},
+  {id:25,emoji:'⛪',cpi:null, tag:'自己上传',src:'up',  topic:'信仰暖心',saved:'3 周前'},
+];
+let state={mode:'discover',src:'winners',sort:'cpi',topic:'全部',searched:false};
+
+function cpiClass(c){return c<5?'g':c<6?'y':'r'}
+function setMode(m){state.mode=m;document.querySelectorAll('.mode').forEach((b,i)=>b.classList.toggle('on',['link','path','discover'][i]===m));
+  document.getElementById('p-link').classList.toggle('on',m==='link');
+  document.getElementById('p-path').classList.toggle('on',m==='path');
+  document.getElementById('p-discover').classList.toggle('on',m==='discover');}
+function setSrc(s){state.src=s;state.searched=false;document.querySelectorAll('#srcseg button').forEach(b=>b.classList.toggle('on',b.dataset.src===s));
+  const pipi=s==='pipiads';
+  document.getElementById('searchbar').classList.toggle('on',pipi);
+  document.getElementById('internal-controls').style.display=pipi?'none':'flex';
+  render();}
+function setSort(s){state.sort=s;document.querySelectorAll('[data-sort]').forEach(b=>b.classList.toggle('on',b.dataset.sort===s));render()}
+function setTopic(t){state.topic=t;document.querySelectorAll('[data-topic]').forEach(b=>b.classList.toggle('on',b.dataset.topic===t));render()}
+function pipiSearch(){const q=document.getElementById('pquery').value.trim();state.searched=true;toast(q?('已搜「'+q+'」· 消耗 12 credit'):'请输入关键词');render()}
+
+function cardHtml(v){
+  const cpiBadge=v.cpi!=null?`<span class="cpi ${cpiClass(v.cpi)}">CPI $${v.cpi.toFixed(2)}</span>`:'';
+  const spend=typeof v.spend==='number'?`<span class="spend">$${(v.spend/1000).toFixed(0)}k spend</span>`:`<span class="spend">${v.spend}</span>`;
+  const hot=v.hot?`<span class="hot">🍬 甜点</span>`:'';
+  // PipiAds 卡带「收藏进库」按钮 → 闭环 discover→收藏→自家爆款库
+  const fav=state.src==='pipiads'?`<button class="fav" title="收藏进自家爆款库" onclick="event.stopPropagation();favorite(${v.id})">☆</button>`:'';
+  return `<div class="vc" onclick="pick(this,${v.id})">
+    <div class="thumb"><span class="emoji">${v.emoji}</span><span class="play">▶</span>${hot}${fav}<span class="plat">${v.plat}</span></div>
+    <div class="vinfo">
+      <div class="metrics">${cpiBadge}${spend}</div>
+      <div class="topic">${v.topic}</div>
+      <button class="btn-clone" onclick="event.stopPropagation();clone(${v.id})">拆这条 →</button>
+    </div></div>`;
+}
+// 自家爆款库卡:突出来源标签 + 收藏时间(未必有 CPI)
+function libCardHtml(v){
+  const cpiBadge=v.cpi!=null?`<span class="cpi ${cpiClass(v.cpi)}">CPI $${v.cpi.toFixed(2)}</span>`:'';
+  const tagCls=v.src==='up'?'tag up':v.src==='pipi'?'tag pipi':'tag';
+  return `<div class="vc" onclick="pick(this,${v.id})">
+    <div class="thumb"><span class="emoji">${v.emoji}</span><span class="play">▶</span></div>
+    <div class="vinfo">
+      <div class="metrics"><span class="${tagCls}">${v.tag}</span>${cpiBadge}<span class="saved">${v.saved}</span></div>
+      <div class="topic">${v.topic}</div>
+      <button class="btn-clone" onclick="event.stopPropagation();clone(${v.id})">拆这条 →</button>
+    </div></div>`;
+}
+function favorite(id){toast('已收藏进「自家爆款库」⭐')}
+function render(){
+  const g=document.getElementById('grid');
+  if(state.src==='pipiads'){
+    if(!state.searched){g.innerHTML=`<div class="empty"><div class="ei">🔍</div><div class="et">输关键词搜 PipiAds 趋势爆款</div><div class="es">按主题/卖点搜 TikTok+FB · 耗 credit · 结果缓存进池</div></div>`;return}
+    g.innerHTML=PIPI.map(cardHtml).join('');return;
+  }
+  if(state.src==='mylib'){
+    let list=MYLIB.slice();
+    if(state.topic!=='全部')list=list.filter(v=>v.topic===state.topic);
+    const up=`<div class="upcard" onclick="toast('上传 / 从其他源收藏进库(mock)')"><div class="ui"><div class="plus">＋</div>上传 · 收藏进库</div></div>`;
+    g.innerHTML=up+(list.length?list.map(libCardHtml).join(''):`<div class="empty" style="grid-column:span 2"><div class="ei">💾</div><div class="et">该题材下你还没收藏</div></div>`);return;
+  }
+  if(state.src==='curated'){
+    g.innerHTML=`<div class="empty"><div class="ei">📭</div><div class="et">精选池暂无候选</div><div class="es">运营精选 P3 接入 · 诚实空态,不塞占位</div></div>`;return;
+  }
+  // winners
+  let list=WINNERS.slice();
+  if(state.topic!=='全部')list=list.filter(v=>v.topic===state.topic);
+  list.sort((a,b)=>state.sort==='cpi'?a.cpi-b.cpi:b.spend-a.spend);
+  g.innerHTML=list.length?list.map(cardHtml).join(''):`<div class="empty"><div class="ei">📭</div><div class="et">该题材暂无候选</div></div>`;
+}
+function pick(el,id){document.querySelectorAll('.vc').forEach(c=>c.classList.remove('sel'));el.classList.add('sel')}
+function clone(id){toast('已选中 → 携视频进入第 2 步拆解 ✨')}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2200)}
+render();
+</script>
+</body>
+</html>

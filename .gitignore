@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.venv/
+.local/
+.env.local
+.env*.local
+.env.local.backup-before-local-mongo
+public/uploads/
+projects/
+*.log
+.DS_Store
+.vercel
+tsconfig.tsbuildinfo
+.claude/
+__pycache__/
+*.py[cod]

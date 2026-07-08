@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生视频工坊 · 底部工作台 dock 原型</title>
+<style>
+  :root{
+    --bg:#0b0b10; --panel:#14141c; --panel2:#1b1b25; --card:#1d1d28;
+    --line:#2a2a38; --txt:#e8e8f0; --sub:#8b8b9e; --accent:#7c6cff; --accent2:#a78bfa;
+    --main:#ffce4d; --broll:#3dd6a0; --danger:#ff6b6b;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,"PingFang SC","Segoe UI",sans-serif;height:100vh;overflow:hidden}
+  .app{display:grid;grid-template-columns:60px 360px minmax(0,1fr);grid-template-rows:1fr auto;height:100vh}
+
+  /* 最左 rail */
+  .rail{grid-row:1/3;background:#08080c;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:18px}
+  .rail .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:18px}
+  .rail .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--sub);font-size:18px;cursor:pointer}
+  .rail .ic.on{background:var(--panel2);color:var(--txt)}
+
+  /* 左控制台 */
+  .console{background:var(--panel);border-right:1px solid var(--line);padding:18px;overflow:auto}
+  .seg{display:flex;background:var(--panel2);border-radius:12px;padding:4px;margin-bottom:16px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--sub);padding:9px;border-radius:9px;cursor:pointer;font-weight:600;font-size:13px}
+  .seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .field{margin-bottom:14px}
+  .field label{display:block;color:var(--sub);font-size:12px;margin-bottom:6px}
+  .field textarea,.field select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font:inherit;resize:none}
+  .field textarea{height:90px}
+  .row{display:flex;gap:8px}
+  .gen-btn{width:100%;margin-top:6px;padding:13px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(124,108,255,.35)}
+  .hint{font-size:11px;color:var(--sub);margin-top:8px;text-align:center}
+
+  /* 中画布 */
+  .canvas{padding:24px;display:flex;flex-direction:column;overflow:hidden}
+  .canvas h2{font-size:15px;font-weight:600;margin-bottom:14px;color:var(--sub)}
+  .big{flex:1;border-radius:var(--radius);background:
+      radial-gradient(circle at 30% 30%,#2a2342,transparent 60%),
+      radial-gradient(circle at 70% 70%,#1a3a3a,transparent 55%),var(--panel2);
+    border:1px solid var(--line);display:grid;place-items:center;color:var(--sub);position:relative;overflow:hidden}
+  .big .ph{text-align:center}.big .ph .e{font-size:60px}
+
+  /* ===== 底部工作台 dock ===== */
+  .dock{grid-column:1/4;background:var(--panel);border-top:1px solid var(--line);transition:height .28s cubic-bezier(.4,0,.2,1);height:300px;display:flex;flex-direction:column}
+  .dock.collapsed{height:46px}
+  .dock-head{height:46px;flex:0 0 46px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+  .dock-head .t{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+  .dock-head .badge{background:var(--panel2);color:var(--sub);font-size:11px;padding:2px 8px;border-radius:20px}
+  .dock-head .sp{flex:1}
+  .dock-head .chev{color:var(--sub);transition:transform .28s}
+  .dock.collapsed .chev{transform:rotate(180deg)}
+  .dock-head .newcard{border:1px dashed var(--line);background:transparent;color:var(--accent2);padding:6px 12px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:600}
+
+  .strip{flex:1;display:flex;gap:14px;padding:14px 18px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth}
+  .strip::-webkit-scrollbar{height:8px}.strip::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+
+  /* 主题卡 */
+  .tcard{flex:0 0 320px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden}
+  .tcard-head{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+  .tcard-head .dot{width:8px;height:8px;border-radius:50%;background:var(--accent2)}
+  .tcard-head .name{font-weight:700;font-size:13px;flex:1;outline:none}
+  .tcard-head .menu{color:var(--sub);cursor:pointer}
+  .tcard-body{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+  .zone{padding:10px;display:flex;flex-direction:column;min-height:0}
+  .zone.imgs{border-right:1px dashed var(--line)}
+  .zone h4{font-size:11px;color:var(--sub);margin-bottom:8px;display:flex;align-items:center;gap:5px;flex:0 0 auto}
+  .pool{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+  .pool::-webkit-scrollbar{width:5px}.pool::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+  /* 图 thumb */
+  .img{height:62px;border-radius:9px;cursor:grab;position:relative;flex:0 0 auto;border:2px solid transparent;background-size:cover;background-position:center;display:grid;place-items:end;overflow:hidden}
+  .img:active{cursor:grabbing}
+  .img.dragging{opacity:.4}
+  .img .tag{font-size:9px;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:5px;margin:4px}
+  .addimg{height:40px;border:1.5px dashed var(--line);border-radius:9px;color:var(--sub);display:grid;place-items:center;cursor:pointer;flex:0 0 auto;font-size:18px}
+
+  /* 视频区 drop target */
+  .zone.vids.drop{background:rgba(124,108,255,.08);outline:2px dashed var(--accent);outline-offset:-6px;border-radius:10px}
+  .vid{height:54px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 8px;cursor:pointer;position:relative;background:linear-gradient(120deg,#241f3a,#1a2e2e);border:1px solid var(--line)}
+  .vid.main{border-color:var(--main);box-shadow:0 0 0 1px var(--main) inset}
+  .vid .thumb{width:46px;height:38px;border-radius:6px;background:linear-gradient(135deg,#3a3358,#22524a);display:grid;place-items:center;font-size:14px;flex:0 0 auto}
+  .vid .meta{flex:1;min-width:0}
+  .vid .meta .l{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vid .meta .s{font-size:9px;color:var(--sub)}
+  .vid .star{font-size:15px;cursor:pointer;filter:grayscale(1);opacity:.5;transition:.15s}
+  .vid .star:hover{opacity:1;transform:scale(1.15)}
+  .vid.main .star{filter:none;opacity:1}
+  .vid.gen{justify-content:center;color:var(--sub);font-size:11px;background:var(--panel2)}
+  .spin{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent2);border-radius:50%;display:inline-block;animation:sp .7s linear infinite;margin-right:6px;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .tcard-foot{padding:8px 10px;border-top:1px solid var(--line);display:flex;gap:8px}
+  .exp{flex:1;border:0;border-radius:9px;padding:8px;background:var(--panel2);color:var(--txt);cursor:pointer;font-size:12px;font-weight:600}
+  .exp:hover{background:#262633}
+  .exp.pri{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+
+  /* toast */
+  .toast{position:fixed;bottom:320px;left:50%;transform:translateX(-50%) translateY(20px);background:#000;border:1px solid var(--line);padding:11px 18px;border-radius:11px;opacity:0;transition:.3s;pointer-events:none;z-index:99;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- rail -->
+  <div class="rail">
+    <div class="logo">🎬</div>
+    <div class="ic on" title="生成">✦</div>
+    <div class="ic" title="资产库">🗂</div>
+    <div class="ic" title="真人">🪪</div>
+    <div class="ic" title="设置">⚙</div>
+  </div>
+
+  <!-- 左控制台（淡化，仅示意） -->
+  <div class="console">
+    <div class="seg"><button class="on">🎬 视频</button><button>🖼 图片</button></div>
+    <div class="seg" style="background:var(--bg)"><button class="on" style="background:var(--panel2);color:var(--txt)">表单</button><button>💬 Agent</button></div>
+    <div class="field"><label>生成模式</label><select><option>文生视频 t2v</option><option>图生视频 i2v</option><option>首尾帧</option><option>多模态</option></select></div>
+    <div class="field"><label>描述</label><textarea placeholder="描述你想要的画面…">金毛幼犬在阳光草地奔跑，慢镜头，浅景深</textarea></div>
+    <div class="field row"><div style="flex:1"><label>比例</label><select><option>16:9</option><option>9:16</option></select></div><div style="flex:1"><label>时长</label><select><option>5s</option><option>10s</option></select></div></div>
+    <button class="gen-btn">✨ 生成</button>
+    <div class="hint">生成的产出会自动归入右下「工作台」对应主题卡</div>
+  </div>
+
+  <!-- 中画布 -->
+  <div class="canvas">
+    <h2>预览画布</h2>
+    <div class="big"><div class="ph"><div class="e">🎞</div><div>生成结果在此预览 · 成片自动落入下方工作台</div></div></div>
+  </div>
+
+  <!-- ===== 底部工作台 dock ===== -->
+  <div class="dock" id="dock">
+    <div class="dock-head" onclick="toggleDock(event)">
+      <div class="t">🗂 工作台 <span class="badge" id="cardCount">3 个主题</span></div>
+      <div class="sp"></div>
+      <button class="newcard" onclick="addCard(event)">＋ 新建主题卡</button>
+      <div class="chev">⌄</div>
+    </div>
+    <div class="strip" id="strip"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- 假数据 ---------- */
+const G=['linear-gradient(135deg,#ff9a76,#ffd66b)','linear-gradient(135deg,#6bd5ff,#7c6cff)','linear-gradient(135deg,#3dd6a0,#2b8a6b)','linear-gradient(135deg,#ff6b9d,#c44bd8)','linear-gradient(135deg,#ffce4d,#ff8a3d)','linear-gradient(135deg,#8b9dff,#5a6bd8)'];
+let gi=0; const grad=()=>G[gi++%G.length];
+let uid=100; const nid=()=>++uid;
+let cards=[
+  {id:1,title:'金毛幼犬',imgs:[{id:nid(),g:grad()},{id:nid(),g:grad()},{id:nid(),g:grad()}],vids:[{id:nid(),role:'main',name:'草地奔跑·主'},{id:nid(),role:'broll',name:'特写·舌头'},{id:nid(),role:'broll',name:'回眸'}]},
+  {id:2,title:'城市夜景',imgs:[{id:nid(),g:grad()},{id:nid(),g:grad()}],vids:[{id:nid(),role:'broll',name:'霓虹延时'},{id:nid(),role:'broll',name:'车流'}]},
+  {id:3,title:'产品开箱',imgs:[{id:nid(),g:grad()},{id:nid(),g:grad()},{id:nid(),g:grad()},{id:nid(),g:grad()}],vids:[{id:nid(),role:'main',name:'开箱·主'}]},
+];
+
+/* ---------- 渲染 ---------- */
+const strip=document.getElementById('strip');
+function render(){
+  document.getElementById('cardCount').textContent=cards.length+' 个主题';
+  strip.innerHTML=cards.map(c=>{
+    const main=c.vids.find(v=>v.role==='main');
+    const brolls=c.vids.filter(v=>v.role==='broll');
+    const vorder=[...(main?[main]:[]),...brolls];
+    return `<div class="tcard" data-card="${c.id}">
+      <div class="tcard-head"><span class="dot"></span><div class="name" contenteditable>${c.title}</div><span class="menu">⋮</span></div>
+      <div class="tcard-body">
+        <div class="zone imgs">
+          <h4>🖼 图片 <span style="color:var(--sub)">(${c.imgs.length})</span></h4>
+          <div class="pool">
+            ${c.imgs.map(im=>`<div class="img" draggable="true" style="background:${im.g}" data-img="${im.id}" data-card="${c.id}"><span class="tag">拖去生视频→</span></div>`).join('')}
+            <div class="addimg" title="上传/生成图">＋</div>
+          </div>
+        </div>
+        <div class="zone vids" data-card="${c.id}">
+          <h4>🎬 视频 <span style="color:var(--sub)">(主${main?1:0}·素材${brolls.length})</span></h4>
+          <div class="pool">
+            ${vorder.map(v=>`<div class="vid ${v.role==='main'?'main':''}" data-vid="${v.id}" data-card="${c.id}">
+                <div class="thumb">▶</div>
+                <div class="meta"><div class="l">${v.name}</div><div class="s">${v.role==='main'?'⭐ 主视频':'🎞 素材 B-roll'}</div></div>
+                <div class="star" title="设为主视频">★</div>
+              </div>`).join('')}
+            ${vorder.length===0?'<div class="vid gen" style="cursor:default">把左边的图拖进来 →</div>':''}
+          </div>
+        </div>
+      </div>
+      <div class="tcard-foot">
+        <button class="exp">复制清单</button>
+        <button class="exp pri" data-exp="${c.id}">⬇ 导出整卡 → 剪辑</button>
+      </div>
+    </div>`;
+  }).join('');
+  bind();
+}
+
+/* ---------- 交互绑定 ---------- */
+function bind(){
+  // 拖图
+  strip.querySelectorAll('.img').forEach(el=>{
+    el.addEventListener('dragstart',e=>{el.classList.add('dragging');e.dataTransfer.setData('img',el.dataset.img);e.dataTransfer.setData('card',el.dataset.card)});
+    el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+  });
+  // 视频区 drop
+  strip.querySelectorAll('.zone.vids').forEach(z=>{
+    z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('drop')});
+    z.addEventListener('dragleave',()=>z.classList.remove('drop'));
+    z.addEventListener('drop',e=>{
+      e.preventDefault();z.classList.remove('drop');
+      const cardId=+z.dataset.card; genVideoFromImg(cardId);
+    });
+  });
+  // ⭐ 标主
+  strip.querySelectorAll('.star').forEach(s=>{
+    s.addEventListener('click',e=>{
+      e.stopPropagation();
+      const vid=+s.closest('.vid').dataset.vid, cardId=+s.closest('.vid').dataset.card;
+      const c=cards.find(x=>x.id===cardId);
+      const target=c.vids.find(v=>v.id===vid);
+      if(target.role==='main'){target.role='broll';toast('已取消主视频');}
+      else{c.vids.forEach(v=>v.role='broll');target.role='main';toast('⭐ 已设为主视频（每卡仅 1 条）');}
+      render();
+    });
+  });
+  // 导出
+  strip.querySelectorAll('[data-exp]').forEach(b=>b.addEventListener('click',()=>{
+    const c=cards.find(x=>x.id===+b.dataset.exp);
+    const m=c.vids.filter(v=>v.role==='main').length, br=c.vids.filter(v=>v.role==='broll').length;
+    toast(`📦「${c.title}」已打包：主视频 ${m} + 素材 ${br} → 交给剪辑`);
+  }));
+  // 标题编辑
+  strip.querySelectorAll('.name').forEach(n=>n.addEventListener('blur',e=>{
+    const c=cards.find(x=>x.id===+n.closest('.tcard').dataset.card); if(c)c.title=n.textContent.trim()||c.title;
+  }));
+  // 新增图
+  strip.querySelectorAll('.addimg').forEach(a=>a.addEventListener('click',()=>{
+    const c=cards.find(x=>x.id===+a.closest('.tcard').dataset.card); c.imgs.push({id:nid(),g:grad()}); render(); toast('已添加一张图（mock）');
+  }));
+}
+
+/* 拖图→生成视频（模拟上游 ~1.5s） */
+function genVideoFromImg(cardId){
+  const c=cards.find(x=>x.id===cardId); if(!c)return;
+  const pool=document.querySelector(`.zone.vids[data-card="${cardId}"] .pool`);
+  const ph=document.createElement('div');ph.className='vid gen';ph.innerHTML='<span class="spin"></span>图生视频中…';pool.appendChild(ph);
+  toast('🎬 拖入成功 · 图生视频已提交');
+  setTimeout(()=>{
+    const names=['新素材·运镜','新素材·推进','新素材·环绕','新素材·慢摇'];
+    c.vids.push({id:nid(),role:'broll',name:names[Math.floor(c.vids.length)%names.length]});
+    render();toast('✅ 新素材已生成，落入素材区');
+  },1500);
+}
+
+function addCard(e){e&&e.stopPropagation();const id=Date.now();cards.push({id,title:'新主题',imgs:[],vids:[]});render();strip.scrollLeft=strip.scrollWidth;toast('已新建空白主题卡');}
+function toggleDock(e){if(e.target.closest('.newcard'))return;document.getElementById('dock').classList.toggle('collapsed');}
+let tT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2200);}
+
+// 横滑：shift+滚轮 或 直接滚轮
+strip.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){strip.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});
+render();
+</script>
+</body>
+</html>
