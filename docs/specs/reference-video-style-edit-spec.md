@@ -158,7 +158,7 @@
       "bg_box": false,
       "icon": "warning",
       "start": 0,
-      "end": 4,
+      "end": 3,
       "confidence": 0.78
     }
   }
@@ -790,8 +790,8 @@ reference_image + selected_action_ids + source_video_meta -> style_params.json -
 - 只识别用户勾选的动作入口。
 - 未勾选能力即使参考图片里出现,也只在 `ignored_detected_elements` 中提示,不进入 steps。
 - 截图不负责识别时间线。需要时间的字段使用安全默认值:
-  - POV 默认 `start=0,end=4`
-  - PIP 默认 `start=3,end=6`
+  - POV 默认 `start=0,end=3`
+  - PIP 默认 `start=5,end=11`
   - 字幕默认全片,除非 PIP 需要 `avoid_regions`
 - 参数优先使用归一化比例,再按源视频尺寸转换为实际像素。
 - 参考图片只作为视觉参数依据,不得作为 PIP 素材或源视频素材。

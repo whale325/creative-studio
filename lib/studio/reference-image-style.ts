@@ -79,8 +79,8 @@ export interface ReferenceImageStyleResult {
 
 export const REFERENCE_IMAGE_ACTIONS: ReferenceImageAction[] = [
   { id: 'subtitle', label: '加字幕', module: 'subtitle', category: 'text' },
-  { id: 'pov_overlay', label: 'POV', module: 'pov_overlay', category: 'text', default_timing: { start: 0, end: 4 } },
-  { id: 'pip_overlay', label: '画中画', module: 'pip_overlay', category: 'visual', required_inputs: ['pip_asset'], default_timing: { start: 3, end: 6 }, migration_note: '标准参数使用 asset_path/asset_type/bbox/start/end; 当前 compiler 会临时转成 video_path/position/width_ratio。' },
+  { id: 'pov_overlay', label: 'POV', module: 'pov_overlay', category: 'text', default_timing: { start: 0, end: 3 } },
+  { id: 'pip_overlay', label: '画中画', module: 'pip_overlay', category: 'visual', required_inputs: ['pip_asset'], default_timing: { start: 5, end: 11 }, migration_note: '标准参数使用 asset_path + asset_type + bbox + anchor + z_index；当前 compiler 会临时转成 video_path/position/width_ratio。' },
 ];
 
 function clamp(n: unknown, min: number, max: number, fallback: number): number {
@@ -212,7 +212,7 @@ function pipTimelineFromPrompt(prompt?: string): { start: number; end: number; s
     const end = Number(firstSeconds[1]);
     if (Number.isFinite(end) && end > 0) return { start: 0, end, source: 'user_prompt' };
   }
-  return { start: 3, end: 6, source: 'default' };
+  return { start: 5, end: 11, source: 'default' };
 }
 
 function normalizePipTimeline(timeline: { start: number; end: number; source: string }): { start: number; end: number; source: string } {
@@ -1148,7 +1148,7 @@ export async function planReferenceImageStyle(input: {
       language: 'auto',
       prefix: 'POV:',
       start: 0,
-      segment_seconds: 4,
+      segment_seconds: 3,
     };
     const overlayConfig = {
       source: 'generated',
@@ -1188,7 +1188,7 @@ export async function planReferenceImageStyle(input: {
         stroke_width_ratio: strokeRatio,
         variant: overlayConfig.variant,
         start: 0,
-        end: 4,
+        end: 3,
       },
       normalized_params: { generate: generateConfig, overlay: overlayConfig },
       missing_inputs: [],

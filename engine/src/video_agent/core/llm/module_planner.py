@@ -44,6 +44,7 @@ _PLANNER_HIDDEN_ALIASES = {"cat_overlay"}
 # A string value that clearly is a template placeholder, not a real asset path.
 _PLACEHOLDER_RE = re.compile(r"[<>]|请填写|占位|placeholder|你的文件|your[-_ ]?file", re.I)
 _ASSET_RE = re.compile(r"(?:file://|https?://|/uploads/|/tmp/|/Users/)[^\s，,；;\"'）)]+")
+DEFAULT_ELEVENLABS_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"
 
 
 def _looks_like_placeholder(value: Any) -> bool:
@@ -308,10 +309,8 @@ def _rule_based_audio_mix_plan(text: str) -> dict[str, Any] | None:
 def _rule_based_lipsync_plan(text: str) -> dict[str, Any] | None:
     if not re.search(r"唇形|嘴型|对口型|lip\s*sync|lipsync", text, re.I):
         return None
-    if re.search(r"替换|换成|source|target|声音替换|词替换|换声|voice", text, re.I):
-        return None
     return {
-        "reply": "唇形矫正代码目前只存在 FAL 辅助脚本，还没有启用为 video_agent 标准剪辑模块；需要先把 lip_sync 做成模块后才能在网页确认剪辑。",
+        "reply": "已识别唇形矫正需求；当前代码只有 FAL 辅助脚本，尚未接成 video_agent 标准剪辑模块，而且需要有效 FAL_KEY 才能执行。",
         "steps": [],
     }
 
@@ -323,12 +322,20 @@ def _clean_replacement_term(value: str) -> str:
     return value.strip()
 
 
+def _preferred_voice_id(text: str) -> str:
+    match = re.search(r"voice[_\s-]*id\s*[:：=]\s*([A-Za-z0-9_-]{8,})", text, re.I)
+    if match:
+        return match.group(1)
+    return DEFAULT_ELEVENLABS_VOICE_ID
+
+
 def _rule_based_voice_replace_plan(text: str) -> dict[str, Any] | None:
     if re.search(r"CTA|落地页|尾板|结尾|landing|end\s*card", text, re.I):
         return None
     if not re.search(r"声音替换|词替换|替换成|换成|改成|换声", text, re.I):
         return None
     forced = re.search(r"NewsBreak", text, re.I) and re.search(r"Local\s+All", text, re.I)
+    voice_id = _preferred_voice_id(text)
     if forced:
         source, target = "NewsBreak", "Local All"
         return {
@@ -341,7 +348,8 @@ def _rule_based_voice_replace_plan(text: str) -> dict[str, Any] | None:
                         "replacements": [{"source": source, "target": target}],
                         "synthesize": True,
                         "splice": True,
-                        "provider": "say",
+                        "provider": "elevenlabs",
+                        "voice_id": voice_id,
                         "fit_to_window": True,
                         "replacement_timing_mode": "source_speech_rate",
                     },
@@ -377,7 +385,8 @@ def _rule_based_voice_replace_plan(text: str) -> dict[str, Any] | None:
                     "replacements": [{"source": source, "target": target}],
                     "synthesize": True,
                     "splice": True,
-                    "provider": "say",
+                    "provider": "elevenlabs",
+                    "voice_id": voice_id,
                     "fit_to_window": True,
                     "replacement_timing_mode": "source_speech_rate",
                 },
@@ -485,8 +494,8 @@ def _build_default_person_pip_step(text: str) -> dict[str, Any] | None:
             "overlays": [
                 {
                     "video_path": asset,
-                    "start": 3.0,
-                    "end": 9.0,
+                    "start": 5.0,
+                    "end": 11.0,
                     "position": _preferred_corner(text) or "bottom_left",
                     "width_ratio": 0.62,
                     "margin": 0,
@@ -580,7 +589,7 @@ def _rule_based_combo_plan(text: str) -> dict[str, Any] | None:
 
     if wants_pov:
         steps.extend([
-            {"module": "pov_generate", "config": {"language": "en", "start": 0.0, "end": 4.0, "count": 1}},
+            {"module": "pov_generate", "config": {"language": "en", "start": 0.0, "end": 3.0, "count": 1}},
             {
                 "module": "pov_overlay",
                 "config": {
@@ -715,6 +724,10 @@ def _rule_based_mixed_action_plan(text: str) -> dict[str, Any] | None:
         else:
             notes.append(audio_mix.get("reply") or "音频动作需要先上传素材")
 
+    lipsync = _rule_based_lipsync_plan(text)
+    if lipsync is not None and not lipsync.get("steps"):
+        notes.append(lipsync.get("reply") or "唇形矫正需要先启用 lip_sync 模块")
+
     has_multi_effects = any(
         step.get("module") == "effects" and len(((step.get("config") or {}).get("triggers") or [])) > 1
         for step in steps
@@ -807,9 +820,6 @@ def _normalize_pip_overlay_config(cfg: dict[str, Any], *texts: str) -> dict[str,
 
 
 def _rule_based_edit_plan(text: str) -> dict[str, Any] | None:
-    lipsync = _rule_based_lipsync_plan(text)
-    if lipsync is not None:
-        return lipsync
     mixed = _rule_based_mixed_action_plan(text)
     if mixed is not None:
         return mixed
@@ -819,6 +829,9 @@ def _rule_based_edit_plan(text: str) -> dict[str, Any] | None:
     voice_replace = _rule_based_voice_replace_plan(text)
     if voice_replace is not None:
         return voice_replace
+    lipsync = _rule_based_lipsync_plan(text)
+    if lipsync is not None:
+        return lipsync
     transition_sfx = _rule_based_transition_sfx_plan(text)
     if transition_sfx is not None:
         return transition_sfx
@@ -856,8 +869,8 @@ def _rule_based_edit_plan(text: str) -> dict[str, Any] | None:
     width = 0.62
     overlay: dict[str, Any] = {
         "video_path": asset,
-        "start": 3.0,
-        "end": 9.0,
+        "start": 5.0,
+        "end": 11.0,
         "position": position,
         "width_ratio": width,
         "margin": 0,
@@ -972,11 +985,11 @@ _INTENT_RULES = """常见意图 → 模块（module 名必须完全一致，禁�
 - effects: triggers=[{effect:"flash|shake|zoom|zoom_punch|flicker|blur_pulse|vignette_pulse|chroma_glitch|crt_scanline|glitch|film_grain", match:{time_ranges:[{start:秒,end:秒}]}}]（按台词触发改 match.words=[...]；zoom=放大缩小来回,zoom_punch=单向猛推,film_grain=胶片颗粒）
 - transitions: transitions=[{at:秒, transition:"push|push_ii|zoom_out|flash_black|flash_black_ii|before_after_ii|flash_white|wipe|dissolve|slide", sfx:"woosh|ding|swish|swish_swish|dagger|slash"(不要转场音效就**省略 sfx 字段**,别写 "none")}]（内置转场音效在这里，无需文件）
 - audio_mix: bgm={asset_path:"<音频文件路径>", volume:0~1}; sfx=[{at:秒, asset_path:"<音频文件路径>", volume:0~1}]; original_volume:0~2。⚠ audio_mix 的 bgm/sfx 必须有音频文件路径；用户只说"加woosh"没给文件→那是转场内置音效，走 transitions.sfx，绝不要塞进 audio_mix.sfx。用户说"加上传的BGM/背景音乐,压低原声/原声几乎听不到"时,必须设 bgm.volume=0.75~0.9 且 original_volume=0~0.08；不要把 bgm.volume 误设成 0.05
-- voice_replace: replacements=[{source:"原词", target:"目标词"}]; synthesize:true; splice:true; reference_audio:"<参考音频文件路径,可选>"; provider:"http|elevenlabs|say|adapter"; voice_id:"<授权声音id,可选>"。默认语义是把转写里的 source 词/短语替换成 target 词/短语,只替换命中的声音片段,不是整段替换音频；用户没有明确说参考音频/克隆音色时,不要要求 reference_audio。本地无外部 TTS 时可用 provider:"say" 跑通词替换,但它不是音色克隆。必须有明确 source 和 target 才生成 step；如果用户只说“声音替换”但没说把什么换成什么,在 reply 问清楚,不要生成无效 voice_replace
+- voice_replace: replacements=[{source:"原词", target:"目标词"}]; synthesize:true; splice:true; reference_audio:"<参考音频文件路径,可选>"; provider:"http|elevenlabs|say|adapter"; voice_id:"<授权声音id,可选>"。默认语义是把转写里的 source 词/短语替换成 target 词/短语,只替换命中的声音片段,不是整段替换音频；默认用 provider:"elevenlabs",voice_id:"JBFqnCBsd6RMkjVDRZzb",不要把 API key 写进 config；用户明确给新 voice_id 时才替换 voice_id。用户没有明确说参考音频/克隆音色时,不要要求 reference_audio。本地无外部 TTS 时可用 provider:"say" 跑通词替换,但它不是音色克隆。必须有明确 source 和 target 才生成 step；如果用户只说“声音替换”但没说把什么换成什么,在 reply 问清楚,不要生成无效 voice_replace
 - broll_overlay: brolls=[{asset_path:"<文件>", start:秒, end:秒, mode:"full_screen|pip"}]
-- pip_overlay: overlays=[{video_path:"<画中画视频文件>", start:秒, end:秒, position:"top_left|top_right|top_center|bottom_left|bottom_right|bottom_center|center", width_ratio:0~1, margin:像素, volume:0~1, person_matting:true, chroma_key:{color:"#00FF00", similarity:0.30, blend:0.10}}]。用户说人像抠图/人物抠图时必须加 person_matting:true，不要加 chroma_key；人像抠图若用户没指定大小,默认按买量爆款贴片处理: width_ratio=0.62, margin=0, position="bottom_left"；用户说参考模板/爆款网感/大画中画/不要太小/放大两倍,给 width_ratio=0.62 且 margin=0；用户明确说绿幕/蓝幕/色键抠像时才加 chroma_key；用户说随机位置时只能从 top_left/top_right/bottom_left/bottom_right 四个角里任选一个,优先 bottom_left 或 bottom_right,不要用 bottom_center/center；没说时间默认 start=3,end=9；只要文本里出现 /tmp/...、/uploads/...、file://... 或 http(s)://... 这类素材路径/URL，就视为已经给了素材，必须原样填入 video_path，不要再说"需要上传绿幕视频"
+- pip_overlay: overlays=[{video_path:"<画中画视频文件>", start:秒, end:秒, position:"top_left|top_right|top_center|bottom_left|bottom_right|bottom_center|center", width_ratio:0~1, margin:像素, volume:0~1, person_matting:true, chroma_key:{color:"#00FF00", similarity:0.30, blend:0.10}}]。用户说人像抠图/人物抠图时必须加 person_matting:true，不要加 chroma_key；人像抠图若用户没指定大小,默认按买量爆款贴片处理: width_ratio=0.62, margin=0, position="bottom_left"；用户说参考模板/爆款网感/大画中画/不要太小/放大两倍,给 width_ratio=0.62 且 margin=0；用户明确说绿幕/蓝幕/色键抠像时才加 chroma_key；用户说随机位置时只能从 top_left/top_right/bottom_left/bottom_right 四个角里任选一个,优先 bottom_left 或 bottom_right,不要用 bottom_center/center；没说时间默认 start=5,end=11；只要文本里出现 /tmp/...、/uploads/...、file://... 或 http(s)://... 这类素材路径/URL，就视为已经给了素材，必须原样填入 video_path，不要再说"需要上传绿幕视频"
 - sticker_overlay: stickers=[{asset_path:"<贴纸图片文件>", start:秒, end:秒, grid_position:"top_left|top_center|top_right|middle_left|center|middle_right|bottom_left|bottom_center|bottom_right", width_ratio:0~1, height_ratio:0~1, opacity:0~1, rotation_deg:角度}]。贴纸必须用用户上传的图片/素材路径；没有素材路径就不要生成 step,在 reply 提示先上传贴纸素材。位置按九宫格映射：左上/右上/左下/右下/居中等转成 grid_position；没说位置默认 top_right；没说大小默认 width_ratio=0.333,height_ratio=0.333（面积约九分之一屏）；没说时间默认 start=0,end=3
-- pov_overlay: povs=[{text:"POV: ...", start:秒, end:秒或省略, position:"auto|top|middle|bottom", stickers:["warning"|"danger"|"cry"|"thief"|"awkward_smile"]}]；source:"config"。POV 文案要直接用用户给的文案；没给具体时间默认 start=0,end=4；惊恐/警告类可加 warning/danger sticker
+- pov_overlay: povs=[{text:"POV: ...", start:秒, end:秒或省略, position:"auto|top|middle|bottom", stickers:["warning"|"danger"|"cry"|"thief"|"awkward_smile"]}]；source:"config"。POV 文案要直接用用户给的文案；没给具体时间默认 start=0,end=3；惊恐/警告类可加 warning/danger sticker
 - cta_overlay: tail_replace={asset_path:"<落地页文件>", duration_s:秒, mode:"append|replace"}（结尾拼接默认 append；明确换尾才 replace；贴纸 triggers 需外部图片素材,规划器无法生成,禁止输出 triggers）
 - color: preset:"none|warm|cool|vivid|bw|cinematic"; brightness:-1~1; contrast:0~3; saturation:0~3; gamma:0.1~3（黑白=preset:bw；电影感=cinematic；提饱和=vivid 或 saturation>1）
 - stabilize: shakiness:1~10(画面越抖给越大); smoothing:整数(默认10); zoom:-5~5(放大裁掉抖动黑边,可省)
