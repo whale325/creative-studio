@@ -48,7 +48,7 @@ type SubtitleVisual = {
 
 const GENERAL_EDIT_ACTIONS = [
   ['trim', '✂️', '掐头去尾/只要某段', '把视频掐头去尾，只保留5到12秒的视频'],
-  ['subtitle', '🔤', '加字幕 highlight 描边', '加英文口播字幕，白字粗体黑描边，关键词绿色高亮；默认放在屏幕五分之四位置，字号按视频高度5.5%动态计算，每屏4个词'],
+  ['subtitle', '🔤', '加字幕 highlight 描边', '加英文口播字幕，白字粗体黑描边，关键词绿色高亮；默认放在屏幕五分之四位置，字号按视频高度5%动态计算，使用系统默认无衬线粗体'],
   ['pov', '💬', 'POV 钩子', '给视频开头加一个POV第一人称钩子文案，默认持续前3秒；文案要根据视频内容生成，风格要像短视频爆款开头'],
   ['sticker', '🏷️', '加警告/惊恐贴纸', '用我上传的贴纸图片素材加一个警告/惊恐贴纸；默认放在九宫格右上角，宽高各占屏幕三分之一，默认从第0秒到第3秒；如果我说左上、居中、右下等位置，就按对应九宫格位置放'],
   ['plain_pip', '🖼️', '普通画中画', '用我上传的视频素材做普通画中画，不做人像抠图；默认放在右上角，比例0.33，从第5秒到第11秒，贴边不要留距离'],
@@ -84,7 +84,7 @@ const BUILTIN_SFX_ACTIONS = [
 
 const AUDIO_MATERIAL_ACTIONS = [
   ['bgm', '🎵', '上传BGM/背景音乐', '用我上传的音频素材做BGM，保留原声但压低到18%，BGM音量0.75；如果还没上传音频素材，请提示我先上传音乐素材'],
-  ['voice_material', '🎙️', '上传配音/旁白素材', '用我上传的音频素材做配音/旁白混入，压低原声；如果还没上传音频素材，请提示我先上传音乐素材'],
+  ['voice_material', '🎙️', '上传配音/旁白素材', '用我上传的音频素材做配音/旁白混入，不循环，从0秒开始，压低原声到18%；如果还没上传音频素材，请提示我先上传音乐素材'],
   ['sfx_material', '🔊', '上传独立音效', '用我上传的音频素材做独立音效文件，在第2秒叠加，音量0.65；如果还没上传音频素材，请提示我先上传音效素材'],
 ] as const;
 
@@ -1102,7 +1102,7 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
               <div style={{ padding: '0 0 10px', borderBottom: '1px solid #f0f1f4', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <span style={{ fontSize: 12.5, fontWeight: 650 }}>📎 剪辑素材</span>
-                  <span style={{ fontSize: 11, color: '#9498a6' }}>CTA 落地页 / 画中画 / BGM / 空镜…传进来,再说"换成这个 CTA / 加这个 BGM"</span>
+                    <span style={{ fontSize: 11, color: '#9498a6' }}>CTA 落地页 / 画中画 / BGM / 音效 / 旁白…都从这里上传</span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   <input data-testid="edit-asset-input" ref={editAssetRef} type="file" accept="image/*,video/*,audio/*" multiple style={{ display: 'none' }} onChange={onEditAssetPick} />
@@ -1215,7 +1215,7 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
                 <div style={{ borderTop: '1px solid #eef0f5', paddingTop: 8, display: 'grid', gap: 6 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 12.5, fontWeight: 750 }}>🎧 音频</span>
-                    <span style={{ fontSize: 11, color: '#9498a6' }}>配音、BGM、独立音效需要先上传音乐或音频素材</span>
+                    <span style={{ fontSize: 11, color: '#9498a6' }}>先点上方「上传素材」上传 mp3/wav/m4a；这里选择 BGM、旁白或独立音效</span>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {AUDIO_MATERIAL_ACTIONS.map(([key, ic, label, promptText]) => (

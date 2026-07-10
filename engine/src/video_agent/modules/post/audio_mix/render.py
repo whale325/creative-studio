@@ -28,6 +28,8 @@ class ResolvedBgm:
 
 class FfmpegAudioMixer:
     def available(self) -> list[str]:
+        if os.environ.get("FFMPEG_BIN") or shutil.which("ffmpeg") is not None:
+            return []
         if shutil.which("ffmpeg") is None:
             return ["ffmpeg not found on PATH"]
         return []
@@ -64,7 +66,7 @@ class FfmpegAudioMixer:
             cmd.extend(["-i", str(bgm.path)])
             bgm_index = input_index
 
-        filters: list[str] = [f"[0:a]aresample=48000,volume={original_volume:.3f}[base]"]
+        filters: list[str] = [f"[0:a]aresample=48000,aformat=channel_layouts=stereo,volume={original_volume:.3f}[base]"]
         mix_labels: list[str] = []
         base_label = "[base]"
         needs_duck_split = bgm is not None and bgm.track.duck_against_original
@@ -79,7 +81,7 @@ class FfmpegAudioMixer:
             duration_filter = f"atrim=0:{cue.duration:.3f}," if cue.duration else ""
             label = f"sfx{i}"
             filters.append(
-                f"[{idx}:a]aresample=48000,{duration_filter}asetpts=PTS-STARTPTS,"
+                f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,{duration_filter}asetpts=PTS-STARTPTS,"
                 f"volume={cue.volume:.3f},adelay={delay}|{delay}[{label}]"
             )
             mix_labels.append(f"[{label}]")
@@ -91,7 +93,7 @@ class FfmpegAudioMixer:
             delay = round(track.start * 1000)
             fade_out_start = max(0.0, bgm_duration - track.fade_out)
             filters.append(
-                f"[{bgm_index}:a]aresample=48000,atrim=0:{bgm_duration:.3f},asetpts=PTS-STARTPTS,"
+                f"[{bgm_index}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{bgm_duration:.3f},asetpts=PTS-STARTPTS,"
                 f"volume={track.volume:.3f},"
                 f"afade=t=in:st=0:d={track.fade_in:.3f},"
                 f"afade=t=out:st={fade_out_start:.3f}:d={track.fade_out:.3f},"

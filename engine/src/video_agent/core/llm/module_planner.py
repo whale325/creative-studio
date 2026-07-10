@@ -269,7 +269,7 @@ def _rule_based_transition_sfx_plan(text: str) -> dict[str, Any] | None:
 
 
 def _rule_based_audio_mix_plan(text: str) -> dict[str, Any] | None:
-    if not re.search(r"BGM|背景音乐|配乐|配音素材|旁白素材|上传音频|上传音乐|音效文件|独立音效|audio", text, re.I):
+    if not re.search(r"BGM|背景音乐|配乐|配音素材|旁白素材|配音/旁白|旁白|配音|上传音频|上传音乐|音效文件|独立音效|audio", text, re.I):
         return None
     asset = next((m.group(0) for m in _ASSET_RE.finditer(text)), "")
     if not asset:
@@ -287,6 +287,28 @@ def _rule_based_audio_mix_plan(text: str) -> dict[str, Any] | None:
                     "config": {
                         "sfx": [{"at": start, "asset_path": asset, "volume": 0.65, "duration": max(0.2, end - start)}],
                         "original_volume": 1.0,
+                    },
+                }
+            ],
+        }
+    if re.search(r"配音素材|旁白素材|配音/旁白|旁白|voiceover|voice over", text, re.I):
+        return {
+            "reply": "已识别上传配音/旁白素材混入，确认即剪。",
+            "steps": [
+                {
+                    "module": "audio_mix",
+                    "config": {
+                        "bgm": {
+                            "asset_path": asset,
+                            "start": 0.0,
+                            "volume": 0.9,
+                            "fade_in": 0.05,
+                            "fade_out": 0.4,
+                            "loop": False,
+                            "duck_against_original": False,
+                            "label": "voiceover",
+                        },
+                        "original_volume": 0.18,
                     },
                 }
             ],
@@ -431,8 +453,8 @@ def _rule_based_subtitle_plan(text: str) -> dict[str, Any] | None:
         "style": style,
         "language": "en",
         "font_size": 64,
-        "font_size_ratio": 0.055,
-        "font_family": '"Arial Rounded MT Bold", "Nunito Sans Black", "Arial Black", "Helvetica Neue", Arial, sans-serif',
+        "font_size_ratio": 0.05,
+        "font_family": "Arial, Helvetica Neue, sans-serif",
         "color": "#FFFFFF",
         "highlight_color": "#39FF5A",
         "stroke_color": "#000000",
@@ -464,8 +486,8 @@ def _build_default_subtitle_step(text: str) -> dict[str, Any]:
             "style": style,
             "language": "en",
             "font_size": 64,
-            "font_size_ratio": 0.055,
-            "font_family": '"Arial Rounded MT Bold", "Nunito Sans Black", "Arial Black", "Helvetica Neue", Arial, sans-serif',
+            "font_size_ratio": 0.05,
+            "font_family": "Arial, Helvetica Neue, sans-serif",
             "color": "#FFFFFF",
             "highlight_color": "#39FF5A",
             "stroke_color": "#000000",
@@ -512,7 +534,7 @@ def _build_default_person_pip_step(text: str) -> dict[str, Any] | None:
 def _build_default_plain_pip_step(text: str) -> dict[str, Any] | None:
     if re.search(r"人像抠图|人物抠图|抠像", text) and not _negates_person_matting(text):
         return None
-    if not re.search(r"普通画中画|普通PIP|画中画|PIP|小窗|叠加", text, re.I):
+    if not re.search(r"普通画中画|普通PIP|画中画|PIP|小窗", text, re.I):
         return None
     asset = next((m.group(0) for m in _ASSET_RE.finditer(text)), "")
     if not asset:
@@ -543,7 +565,7 @@ def _rule_based_combo_plan(text: str) -> dict[str, Any] | None:
     wants_voice = (not wants_cta) and bool(re.search(r"声音替换|词替换|替换成|换成|改成|换声", text, re.I))
     wants_subtitle = bool(re.search(r"加字幕|字幕|台词|caption|subtitle|highlight|高亮|描边", text, re.I))
     wants_person_pip = (not _negates_person_matting(text)) and bool(re.search(r"人像抠图|人物抠图|抠像", text)) and bool(re.search(r"画中画|PIP|叠加", text, re.I))
-    wants_plain_pip = (not wants_person_pip) and bool(re.search(r"普通画中画|普通PIP|画中画|PIP|小窗|叠加", text, re.I))
+    wants_plain_pip = (not wants_person_pip) and bool(re.search(r"普通画中画|普通PIP|画中画|PIP|小窗", text, re.I))
     wants_pip = wants_person_pip or wants_plain_pip
     trim = _rule_based_trim_plan(text)
     wants_trim = bool(trim and trim.get("steps"))
