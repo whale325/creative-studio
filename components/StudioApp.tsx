@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import EditPanel from '@/components/EditPanel';
+import EditTimelineWorkbench from '@/components/EditTimelineWorkbench';
+import type { EditTimelineAssetOption } from '@/components/EditTimelineClipInspector';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { taskCostCNY, fmtCNY, type PricingMap } from '@/lib/studio/pricing';
 import { withMultiFaceBinding } from '@/lib/studio/multiface';
 import { uploadVideoForEdit } from '@/lib/studio/edit-upload';
+import { editRevisionInputFromTask, type EditRevisionInput, type EditStep, type EditTimelineClip } from '@/lib/studio/edit-timeline';
 
 /* ============ 类型 ============ */
 type Kind = 'image' | 'video';
@@ -293,6 +296,9 @@ function EditOperationRecord({ task }: { task?: Task | null }) {
     ? op.actions
     : steps.map((s: any) => String(s?.module || s?.op || s?.type || '')).filter(Boolean);
   const source = op?.source && typeof op.source === 'object' ? op.source : {};
+  const timeline = op?.timeline && typeof op.timeline === 'object' ? op.timeline : null;
+  const timelineClips = Array.isArray(timeline?.clips) ? timeline.clips : [];
+  const generatedSteps = Array.isArray(timeline?.generated_steps) ? timeline.generated_steps : [];
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -306,6 +312,33 @@ function EditOperationRecord({ task }: { task?: Task | null }) {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {actions.length ? actions.map((x: any, k: number) => <span key={k} className="kv">{k + 1}. <b>{editModuleLabel(String(x))}</b></span>) : <span className="kv">无动作记录</span>}
         </div>
+      </div>
+      <div style={{ border: '1px solid #e5e7ff', background: '#fbfbff', borderRadius: 8, padding: 9, display: 'grid', gap: 6 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span style={{ fontSize: 12, fontWeight: 750, color: '#533afd' }}>二次剪辑轨道</span>
+          <span className="kv">状态 <b>{timeline ? '是' : '否'}</b></span>
+          <span className="kv">片段 <b>{timelineClips.length}</b></span>
+          {timeline?.version && <span className="kv">版本 <b>{String(timeline.version)}</b></span>}
+        </div>
+        {timelineClips.length > 0 && (
+          <div style={{ display: 'grid', gap: 5 }}>
+            {timelineClips.slice(0, 8).map((clip: any, k: number) => (
+              <div key={clip.id || k} style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center', fontSize: 11.5, color: '#555866' }}>
+                <span className="kv">{k + 1}. <b>{editModuleLabel(String(clip.module || ''))}</b></span>
+                <span className="kv">轨道 <b>{String(clip.track || '-')}</b></span>
+                <span className="kv">时间 <b>{clip.start ?? '全局'} → {clip.end ?? '全局'}</b></span>
+                <span className="kv">启用 <b>{clip.enabled === false ? '否' : '是'}</b></span>
+                {clip.sourceLabel && <span className="kv">素材 <b>{String(clip.sourceLabel).slice(0, 28)}</b></span>}
+              </div>
+            ))}
+          </div>
+        )}
+        {generatedSteps.length > 0 && (
+          <details>
+            <summary style={{ cursor: 'pointer', fontSize: 12, color: '#737684' }}>查看轨道生成 steps</summary>
+            <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 180, overflow: 'auto', background: '#fff', border: '1px solid #ebecef', borderRadius: 7, padding: 8, fontSize: 11 }}>{JSON.stringify(generatedSteps, null, 2)}</pre>
+          </details>
+        )}
       </div>
       <div style={{ display: 'grid', gap: 6 }}>
         <div style={{ fontSize: 12, fontWeight: 750, color: '#533afd' }}>确认参数 / Steps</div>
@@ -419,6 +452,7 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
   const [editAssets, setEditAssets] = useState<{ url: string; label: string; type: RefKind; uploading?: boolean }[]>([]);
   const [editCtaAsset, setEditCtaAsset] = useState<{ url: string; label: string; type: 'video'; uploading?: boolean } | null>(null);
   const [editReferenceImage, setEditReferenceImage] = useState<{ url: string; label: string; type: 'image'; uploading?: boolean } | null>(null);
+  const [timelineWorkbench, setTimelineWorkbench] = useState<{ task: Task; revision: EditRevisionInput } | null>(null);
   const [selectedReferenceActionIds, setSelectedReferenceActionIds] = useState<Set<string>>(new Set(['subtitle']));
   const editAssetRef = useRef<HTMLInputElement>(null);
   const editCtaRef = useRef<HTMLInputElement>(null);
@@ -761,6 +795,22 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
   function editReferenceAttachments() {
     return editAttachmentAssets().map((a) => ({ url: a.url, label: a.label, type: a.type, role: 'attachment' }));
   }
+  function editTimelineAssets(): EditTimelineAssetOption[] {
+    const regular = editAssets
+      .filter((a) => a.url && !a.uploading)
+      .map((a) => ({ url: a.url, label: a.label, type: a.type, role: 'attachment' as const }));
+    return editCtaAsset?.url && !editCtaAsset.uploading
+      ? [...regular, { url: editCtaAsset.url, label: editCtaAsset.label, type: editCtaAsset.type, role: 'cta' }]
+      : regular;
+  }
+  function openPostEditTimeline(task: Task) {
+    const revision = editRevisionInputFromTask(task);
+    if (!revision) {
+      flash('这条剪辑成片缺少原始剪辑参数，不能打开二次剪辑轨道');
+      return;
+    }
+    setTimelineWorkbench({ task, revision });
+  }
   function buildSelected() {
     const picked = tasks.filter((t) => selectedIds.has(t._id) && t.status === 'completed');
     const list = picked.length ? picked : (sel && sel.status === 'completed' ? [sel] : []);
@@ -860,11 +910,12 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
     }
     catch (e: any) { setAgentMsgs((m) => [...m, { role: 'assistant', content: '出错了：' + (e?.message || e) }]); } finally { setAgentBusy(false); }
   }
-  function buildEditOperation(plan: AgentPlan, target: Task) {
+  function buildEditOperation(plan: AgentPlan, target: Task, finalSteps?: EditStep[]) {
+    const stepsForOperation = finalSteps || plan.steps || [];
     const referenceImageActions = Array.isArray(plan.reference_image_style?.action_results)
       ? plan.reference_image_style.action_results.map((a: any) => String(a.action_id || a.module || '')).filter(Boolean)
       : [];
-    const stepActions = (plan.steps || []).map((s) => String(s.module || '')).filter(Boolean);
+    const stepActions = stepsForOperation.map((s) => String(s.module || '')).filter(Boolean);
     return {
       confirmed_at: new Date().toISOString(),
       source: {
@@ -874,7 +925,7 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
       },
       actions: referenceImageActions.length ? referenceImageActions : stepActions,
       confirmed_params: {
-        steps: plan.steps || [],
+        steps: stepsForOperation,
         source_id: plan.source_id,
       },
       reference_image_style: plan.reference_image_style,
@@ -888,13 +939,73 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
     };
   }
 
+  async function submitTimelineRevision(baseTask: Task, revision: EditRevisionInput, clips: EditTimelineClip[], generatedSteps: EditStep[]) {
+    if (!generatedSteps.length) { flash('轨道里没有启用的剪辑动作'); return; }
+    if (!revision.sourceVideoUrl) { flash('缺少原始源视频，不能二次剪辑'); return; }
+    setAgentBusy(true);
+    try {
+      const operation = {
+        confirmed_at: new Date().toISOString(),
+        source: {
+          task_id: revision.sourceTaskId,
+          name: revision.sourceName || baseTask.name || baseTask.prompt || baseTask._id,
+          url: revision.sourceVideoUrl,
+        },
+        actions: generatedSteps.map((s) => String(s.module || '')).filter(Boolean),
+        confirmed_params: {
+          steps: generatedSteps,
+          source_id: revision.sourceTaskId,
+        },
+        timeline: {
+          version: 'edit-timeline-v1',
+          base_edit_task_id: baseTask._id,
+          clips,
+          generated_steps: generatedSteps,
+        },
+        notes: `二次剪辑自 ${(baseTask as any).name || baseTask.prompt || baseTask._id}`,
+      };
+      const j = await jpost('/api/create/edit/jobs', {
+        source_video_url: revision.sourceVideoUrl,
+        source_task_id: revision.sourceTaskId,
+        steps: generatedSteps,
+        operation,
+      });
+      const cardId = `edit_${j.job_id}`;
+      const card: Task = {
+        _id: cardId,
+        kind: 'video',
+        mode: 'edit',
+        model: 'video_agent',
+        prompt: `二次剪辑: ${((baseTask as any).name || baseTask.prompt || '').slice(0, 64)}`,
+        status: 'running',
+        progress: 0,
+        outputs: [],
+        created_at: new Date().toISOString(),
+        edit_steps: generatedSteps,
+        edit_operation: operation,
+      };
+      setTasks((p) => [card, ...p]);
+      setSelId(cardId);
+      setRightTab('edits');
+      setTimelineWorkbench(null);
+      pollEdit(cardId, j.job_id);
+      flash('已按轨道重新剪辑，完成后会生成新版本');
+    } catch (e: any) {
+      flash('二次剪辑启动失败：' + (e?.message || e));
+    } finally {
+      setAgentBusy(false);
+    }
+  }
+
   async function confirmPlan(plan: AgentPlan, idx: number) {
     // 后期剪辑 tab 只做剪辑,禁止触发图片/视频生成
     if (editMode && plan.kind !== 'edit') { flash('后期剪辑里只做剪辑,不生成新视频；要生成请切到「视频创作」'); return; }
+    const finalEditSteps = plan.kind === 'edit' ? (plan.steps || []) : [];
     setAgentBusy(true);
     try {
       if (plan.kind === 'edit') {
         if (!guardEditUploadReady()) return;
+        if (!finalEditSteps.length) { flash('剪辑方案没有可执行动作，请重新描述剪辑需求'); return; }
         // 后期剪辑:对每个选中视频(回退 source_id)各跑一个 job
         const picked = tasks.filter((t) => selectedIds.has(t._id) && t.kind === 'video' && t.outputs?.[0] && t.status === 'completed');
         const uploadedTargets = editSourceAssets()
@@ -916,11 +1027,11 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
         let started = 0;
         for (const tgt of targets) {
           try {
-            const operation = buildEditOperation(plan, tgt);
-            const j = await jpost('/api/create/edit/jobs', { source_video_url: tgt.outputs![0], source_task_id: tgt._id, steps: plan.steps || [], operation });
+            const operation = buildEditOperation(plan, tgt, finalEditSteps);
+            const j = await jpost('/api/create/edit/jobs', { source_video_url: tgt.outputs![0], source_task_id: tgt._id, steps: finalEditSteps, operation });
             const cardId = `edit_${j.job_id}`;
             if (!firstCard) firstCard = cardId;
-            const card: Task = { _id: cardId, kind: 'video', mode: 'edit', model: 'video_agent', prompt: `后期: ${(tgt as any).name || tgt.prompt || ''}`.slice(0, 80), status: 'running', progress: 0, outputs: [], created_at: new Date().toISOString(), edit_steps: plan.steps || [], edit_operation: operation };
+            const card: Task = { _id: cardId, kind: 'video', mode: 'edit', model: 'video_agent', prompt: `后期: ${(tgt as any).name || tgt.prompt || ''}`.slice(0, 80), status: 'running', progress: 0, outputs: [], created_at: new Date().toISOString(), edit_steps: finalEditSteps, edit_operation: operation };
             setTasks((p) => [card, ...p]); setSelId(cardId);
             pollEdit(cardId, j.job_id);
             started++;
@@ -1291,7 +1402,10 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
                             </div>
                           )}
                           <div className="pb" data-testid="edit-plan-steps">{(m.plan.steps || []).map((s, k) => <span key={k} className="kv" title={summarizeEditConfig(s.config)}>{k + 1}. {editModuleLabel(s.module)}{summarizeEditConfig(s.config) ? ` · ${summarizeEditConfig(s.config)}` : ''}</span>)}</div>
-                          <div className="pf"><button onClick={() => flash('想改直接说，如「字幕大一点/换红色」')}>调整</button><button data-testid="confirm-edit" className="go" disabled={agentBusy || !(m.plan.steps || []).length} onClick={() => confirmPlan(m.plan as AgentPlan, i)}>✓ 确认剪辑</button></div>
+                          <div className="pf">
+                            <button onClick={() => flash('想改直接说，如「字幕大一点/换红色」')}>调整</button>
+                            <button data-testid="confirm-edit" className="go" disabled={agentBusy || !(m.plan.steps || []).length} onClick={() => confirmPlan(m.plan as AgentPlan, i)}>✓ 确认剪辑</button>
+                          </div>
                         </div>
                       ) : (
                       <div className="pcard">
@@ -1352,6 +1466,7 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
         {sel && sel.status === 'completed' && (
           <div className="cvacts">
             <button onClick={() => downloadOutput(sel)}>下载</button>
+            {editMode && sel.mode === 'edit' && <button data-testid="open-post-edit-timeline" onClick={() => openPostEditTimeline(sel)}>二次剪辑轨道</button>}
             {/* 后期剪辑模式:只保留下载,隐藏所有会触发生成的入口(二次编辑/图生视频/重新生成) */}
             {!editMode && <button onClick={() => loadIntoConsole(sel)}>二次编辑</button>}
             {!editMode && caps.video && sel.kind === 'video' && sel.outputs?.[0] && <button onClick={() => setEditSrc(sel.outputs[0])}>✂️ 后期</button>}
@@ -1394,6 +1509,7 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
                   <div className="hacts" onClick={(e) => e.stopPropagation()}>
                     {t.status === 'completed' && t.outputs?.[0] && <button onClick={() => downloadOutput(t)}>⬇ 下载</button>}
                     {t.mode === 'edit' && <button data-testid="edit-operation-record" onClick={() => setEditOperationTask(t)}>操作记录</button>}
+                    {t.status === 'completed' && t.mode === 'edit' && <button data-testid="open-post-edit-timeline-row" onClick={() => openPostEditTimeline(t)}>二次剪辑轨道</button>}
                     {t.mode !== 'edit' && <button onClick={() => loadIntoConsole(t)}>二次编辑</button>}
                     {t.mode !== 'edit' && <button onClick={() => regen(t)}>重生成</button>}
                     {t.mode !== 'edit' && caps.video && t.kind === 'image' && <button onClick={() => toVideoFrom(t)}>图生视频</button>}
@@ -1473,6 +1589,22 @@ export default function StudioApp({ username, role, caps, onGoScript, editMode }
       )}
 
       {toast && <div className="toast">{toast}</div>}
+      {timelineWorkbench && (() => {
+        const { task, revision } = timelineWorkbench;
+        return (
+          <EditTimelineWorkbench
+            sourceUrl={revision.previewUrl || revision.sourceVideoUrl}
+            sourceName={`当前成片: ${(task as any).name || task.prompt || task._id}`}
+            steps={revision.steps}
+            assets={editTimelineAssets()}
+            saveLabel="保存并重新剪辑"
+            onClose={() => setTimelineWorkbench(null)}
+            onSave={(clips, generatedSteps) => {
+              void submitTimelineRevision(task, revision, clips, generatedSteps);
+            }}
+          />
+        );
+      })()}
       {editSrc !== null && <EditPanel sourceUrl={editSrc || undefined} onClose={() => setEditSrc(null)} />}
     </div>
   );

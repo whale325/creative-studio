@@ -112,6 +112,7 @@ function normalizeEditOperation(input: CreateEditInput, source: Partial<GenTaskD
     },
     reference_image_style: (raw as any).reference_image_style,
     reference_style: (raw as any).reference_style,
+    timeline: (raw as any).timeline && typeof (raw as any).timeline === 'object' ? (raw as any).timeline : undefined,
     notes: typeof (raw as any).notes === 'string' ? (raw as any).notes : undefined,
   };
 }

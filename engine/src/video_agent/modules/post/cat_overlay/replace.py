@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 from src.video_agent.core.media.probe import MediaProbe, probe_media
 
-FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
-FFPROBE = shutil.which("ffprobe") or "ffprobe"
+FFMPEG = os.environ.get("FFMPEG_BIN") or shutil.which("ffmpeg") or "ffmpeg"
+FFPROBE = os.environ.get("FFPROBE_BIN") or shutil.which("ffprobe") or "ffprobe"
+
+
+def _command_available(cmd: str) -> bool:
+    return Path(cmd).exists() if "/" in cmd else shutil.which(cmd) is not None
 
 
 def _has_audio(path: str | Path) -> bool:
@@ -50,9 +55,9 @@ class FfmpegCatReplaceRenderer:
 
     def available(self) -> list[str]:
         issues: list[str] = []
-        if shutil.which("ffmpeg") is None:
+        if not _command_available(FFMPEG):
             issues.append("ffmpeg not found on PATH")
-        if shutil.which("ffprobe") is None:
+        if not _command_available(FFPROBE):
             issues.append("ffprobe not found on PATH")
         return issues
 
